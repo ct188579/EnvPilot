@@ -60,14 +60,15 @@ fn tool<'a>(snapshot: &'a Snapshot, id: &str) -> &'a ToolSnapshot {
 
 #[test]
 fn system_info_reports_homebrew_prefix_and_os_version() {
-    let snapshot = scan(&machine(), &registry());
+    // 系统信息本身按平台分支：这里明确按 macOS 回放，不看 CI 跑在哪个系统上。
+    let system = envpilot_snapshot::platform::system_info_for(&machine(), Platform::Macos);
 
     assert_eq!(
-        snapshot.system.homebrew_prefix.as_deref(),
+        system.homebrew_prefix.as_deref(),
         Some(Path::new("/opt/homebrew"))
     );
-    assert_eq!(snapshot.system.os_version.as_deref(), Some("15.3"));
-    assert_eq!(snapshot.system.os, "macos");
+    assert_eq!(system.os_version.as_deref(), Some("15.3"));
+    assert_eq!(system.os, "macos");
 }
 
 #[test]

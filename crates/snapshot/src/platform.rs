@@ -9,7 +9,12 @@ use crate::model::SystemInfo;
 /// macOS 走 `sw_vers` / `sysctl`，Linux 读 `/etc/os-release` 与 `/proc`，
 /// Windows 先只给编译目标架构，其余探测随后补。
 pub fn system_info(os: &dyn Os) -> SystemInfo {
-    match Platform::current() {
+    system_info_for(os, Platform::current())
+}
+
+/// 指定平台：真机上取 [`Platform::current`]，测试里可以按任意平台回放。
+pub fn system_info_for(os: &dyn Os, platform: Platform) -> SystemInfo {
+    match platform {
         Platform::Macos => macos_info(os),
         Platform::Linux => linux_info(os),
         Platform::Windows => windows_info(os),
