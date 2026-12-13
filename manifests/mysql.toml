@@ -1,0 +1,49 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-10，Homebrew 7.0.19，arm64）。
+# mysql@9.7 与 mysql@8.4 都是 keg-only：装完不会进 PATH，需要 bin_dir。
+# 官方 macOS 安装包把客户端和服务端都放在 /usr/local/mysql/bin，且不写 PATH；
+# search_dirs 必须覆盖它，否则「装了但不在 PATH」会被误判成未安装。
+id = "mysql"
+name = "MySQL"
+name_en = "MySQL"
+category = "database"
+summary = "关系型数据库；装完要启动服务并连上库执行查询才算可用。"
+summary_en = "Relational database; it is only usable when the service starts and a query succeeds."
+
+[detect]
+binaries = ["mysql", "mysqld"]
+search_dirs = ["/usr/local/mysql/bin"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'Ver (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "9.7.4.1"
+formula = "mysql@9.7"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/mysql@9.7/bin"
+
+[[install.versions]]
+version = "8.4.13.1"
+formula = "mysql@8.4"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/mysql@8.4/bin"
+
+# 不起服务，后面的连库验证必然失败；启停命令都由仓库给，执行层只按 argv 跑。
+[install.service]
+start = { program = "brew", args = ["services", "start", "{formula}"] }
+stop = { program = "brew", args = ["services", "stop", "{formula}"] }
+
+[verify]
+# 真验证：连上数据库执行查询。服务没起或凭据不对都会失败，这正是要报的结论。
+[[verify.checks]]
+id = "select-one"
+argv = { program = "{binary}", args = ["--user=root", "--batch", "--skip-column-names", "--execute", "SELECT 1"] }
+expect = { exit_code = 0, stdout_contains = "1" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

@@ -1,0 +1,42 @@
+# Debian / Ubuntu 版 Go：装完用 go run 编译并运行一段程序。
+id = "go"
+name = "Go"
+name_en = "Go"
+category = "language"
+summary = "Go 工具链；装完要能编译并运行一段程序才算可用。"
+summary_en = "The Go toolchain; it is only usable when a small program compiles and runs."
+
+[detect]
+binaries = ["go"]
+probe = { program = "{binary}", args = ["version"] }
+stream = "stdout"
+parse = { pattern = 'go version go(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "apt"
+argv = { program = "pkexec", args = ["apt-get", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "golang-go"
+
+[verify]
+[[verify.checks]]
+id = "run"
+argv = { program = "go", args = ["run", "{tmp}/main.go"] }
+expect = { exit_code = 0, stdout_contains = "ok" }
+
+[[verify.checks.files]]
+name = "main.go"
+contents = '''package main
+
+import "fmt"
+
+func main() {
+	fmt.Println("ok")
+}
+'''
+
+[uninstall]
+program = "pkexec"
+args = ["apt-get", "remove", "-y", "{formula}"]

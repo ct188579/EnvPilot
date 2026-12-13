@@ -1,0 +1,59 @@
+name: build-windows
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  # 引擎测试与 lint：Windows 的 PATH 解析、GBK 输出、PATHEXT 都在这里回归。
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - run: cargo test --workspace --locked
+
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            apps/desktop/src-tauri -> target
+
+      - run: pnpm install --frozen-lockfile
+
+      # NSIS 由 Tauri 自动下载；WebView2 在 Windows 10/11 上随系统提供。
+      - run: pnpm --filter desktop tauri build --bundles nsis
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: envpilot-windows
+          path: apps/desktop/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error

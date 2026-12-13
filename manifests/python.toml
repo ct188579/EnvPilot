@@ -1,0 +1,67 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-10，Homebrew 7.0.19，arm64）。
+id = "python"
+name = "Python"
+name_en = "Python"
+category = "language"
+summary = "通用脚本与 AI 开发首选运行时，自带 venv 与 pip。"
+summary_en = "The go-to runtime for scripting and AI development, with venv and pip built in."
+
+[detect]
+binaries = ["python3", "python"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'Python (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "3.15.2"
+formula = "python@3.15"
+binaries = ["python3", "python3.15"]
+
+[[install.versions]]
+version = "3.14.10"
+formula = "python@3.14"
+binaries = ["python3.14"]
+# 无版本名的 python3 / python 装在 libexec/bin 里（见 formula caveats）。
+bin_dir = "{brew_prefix}/opt/python@3.14/libexec/bin"
+
+[[install.versions]]
+version = "3.13.18"
+formula = "python@3.13"
+binaries = ["python3.13"]
+bin_dir = "{brew_prefix}/opt/python@3.13/libexec/bin"
+
+[[install.versions]]
+version = "3.12.16"
+formula = "python@3.12"
+binaries = ["python3.12"]
+bin_dir = "{brew_prefix}/opt/python@3.12/libexec/bin"
+
+[[install.versions]]
+version = "3.11.18"
+formula = "python@3.11"
+binaries = ["python3.11"]
+bin_dir = "{brew_prefix}/opt/python@3.11/libexec/bin"
+
+[verify]
+[[verify.checks]]
+id = "stdlib"
+argv = { program = "{binary}", args = ["-c", "import ssl, sqlite3, venv; print('ok')"] }
+expect = { stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "create-venv"
+argv = { program = "{binary}", args = ["-m", "venv", "{tmp}/venv"] }
+expect = { exit_code = 0 }
+
+[[verify.checks]]
+id = "venv-python"
+argv = { program = "{tmp}/venv/bin/python", args = ["-c", "print('ok')"] }
+expect = { stdout_contains = "ok" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

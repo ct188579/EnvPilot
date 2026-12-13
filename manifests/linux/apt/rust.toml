@@ -1,0 +1,39 @@
+# Debian / Ubuntu 版 Rust：装 cargo（依赖会带上 rustc）。
+# 验证只编译到元数据（`--emit=metadata`）：不链接，不需要 gcc，但会真的编一遍源码。
+id = "rust"
+name = "Rust"
+name_en = "Rust"
+category = "language"
+summary = "Rust 语言与 cargo（发行版打包的版本）；装完要能把真实源码编译到元数据才通过。"
+summary_en = "Rust and cargo from the distribution; it is only usable when real source compiles to metadata."
+
+[detect]
+binaries = ["rustc", "cargo"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'rustc (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "apt"
+argv = { program = "pkexec", args = ["apt-get", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "cargo"
+
+[verify]
+[[verify.checks]]
+id = "compile"
+argv = { program = "rustc", args = ["--edition", "2021", "--emit=metadata", "-o", "{tmp}/hello.rmeta", "{tmp}/hello.rs"] }
+expect = { exit_code = 0 }
+
+[[verify.checks.files]]
+name = "hello.rs"
+contents = '''fn main() {
+    println!("ok");
+}
+'''
+
+[uninstall]
+program = "pkexec"
+args = ["apt-get", "remove", "-y", "{formula}"]

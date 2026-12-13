@@ -1,0 +1,15 @@
+[package]
+name = "envpilot-model"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+envpilot-diagnose.workspace = true
+envpilot-knowledge.workspace = true
+envpilot-planner.workspace = true
+keyring = { version = "3", default-features = false, features = ["apple-native"] }
+serde.workspace = true
+serde_json.workspace = true
+thiserror.workspace = true
+ureq = { version = "2", features = ["json"] }

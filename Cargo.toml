@@ -1,0 +1,27 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+# 桌面壳有自己的一套依赖（Tauri），单独构建，不拖慢引擎的 cargo test。
+exclude = ["apps/desktop/src-tauri"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[workspace.dependencies]
+envpilot-diagnose = { path = "crates/diagnose" }
+envpilot-evidence = { path = "crates/evidence" }
+envpilot-executor = { path = "crates/executor" }
+envpilot-journal = { path = "crates/journal" }
+envpilot-knowledge = { path = "crates/knowledge" }
+envpilot-model = { path = "crates/model" }
+envpilot-os = { path = "crates/os" }
+envpilot-planner = { path = "crates/planner" }
+envpilot-policy = { path = "crates/policy" }
+envpilot-snapshot = { path = "crates/snapshot" }
+regex = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+thiserror = "2"
+toml = "0.9"

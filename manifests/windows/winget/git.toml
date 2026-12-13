@@ -1,0 +1,36 @@
+# Windows 版 Git：用 winget 安装（包 id 是 Git.Git），装完要能建仓库并读到状态。
+id = "git"
+name = "Git"
+name_en = "Git"
+category = "tool"
+summary = "版本控制工具；用 winget 安装，装完要能建仓库并读到状态才算可用。"
+summary_en = "Version control installed with winget; it is only usable when a repo can be created and read back."
+
+[detect]
+binaries = ["git"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'git version (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "Git.Git"
+
+[verify]
+[[verify.checks]]
+id = "init-repo"
+argv = { program = "git", args = ["init", "{tmp}/repo"] }
+expect = { exit_code = 0 }
+
+[[verify.checks]]
+id = "read-status"
+argv = { program = "git", args = ["-C", "{tmp}/repo", "status", "--short"] }
+expect = { exit_code = 0 }
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

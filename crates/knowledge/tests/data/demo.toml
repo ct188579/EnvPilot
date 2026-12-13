@@ -1,0 +1,31 @@
+# 校验单测用的最小合法 manifest，不参与注册表。
+id = "demo"
+name = "Demo"
+name_en = "Demo"
+category = "tool"
+summary = "演示用软件。"
+summary_en = "A demo tool."
+
+[detect]
+binaries = ["demo"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'demo (?P<version>[0-9.]+)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "1.0.0"
+formula = "demo"
+
+[verify]
+[[verify.checks]]
+id = "runs"
+argv = { program = "{binary}", args = ["-c", "print('ok')"] }
+expect = { stdout_contains = "ok" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

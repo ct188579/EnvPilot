@@ -1,0 +1,36 @@
+# Fedora / RHEL 版 Nginx：装完要起服务并真的返回 200。
+id = "nginx"
+name = "Nginx"
+name_en = "Nginx"
+category = "tool"
+summary = "反向代理与静态站点服务器；装完要起服务并真的返回成功响应才算可用。"
+summary_en = "A reverse proxy and static site server; it is only usable when the service runs and returns a successful response."
+
+[detect]
+binaries = ["nginx"]
+probe = { program = "{binary}", args = ["-v"] }
+stream = "stderr"
+parse = { pattern = 'nginx/(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "dnf"
+argv = { program = "pkexec", args = ["dnf", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "nginx"
+service = "nginx"
+
+[install.service]
+start = { program = "pkexec", args = ["systemctl", "start", "{service}"] }
+stop = { program = "pkexec", args = ["systemctl", "stop", "{service}"] }
+
+[verify]
+[[verify.checks]]
+id = "http-response"
+argv = { program = "curl", args = ["-fsS", "-o", "/dev/null", "http://localhost/"] }
+expect = { exit_code = 0 }
+
+[uninstall]
+program = "pkexec"
+args = ["dnf", "remove", "-y", "{formula}"]

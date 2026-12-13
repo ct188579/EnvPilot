@@ -1,0 +1,36 @@
+# Windows 版 Node.js：winget 的 LTS 包；装完要能真的跑一段脚本。
+id = "node"
+name = "Node.js"
+name_en = "Node.js"
+category = "language"
+summary = "Node.js 运行时；用 winget 安装，装完要能真的跑一段脚本才算可用。"
+summary_en = "The Node.js runtime installed with winget; it is only usable when a real script runs."
+
+[detect]
+binaries = ["node"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'v(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "OpenJS.NodeJS.LTS"
+
+[verify]
+[[verify.checks]]
+id = "run-script"
+argv = { program = "node", args = ["{tmp}/hello.js"] }
+expect = { stdout_contains = "ok" }
+
+[[verify.checks.files]]
+name = "hello.js"
+contents = '''console.log("ok");
+'''
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

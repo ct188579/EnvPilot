@@ -1,0 +1,20 @@
+:root {
+  /* 桌面端不拉取网络字体：Latin 用系统 UI 字体，中文回落到苹方 / 微软雅黑。 */
+  --font-inter:
+    -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "Hiragino Sans GB",
+    "Microsoft YaHei", "Noto Sans CJK SC";
+  --font-mono-source:
+    "SF Mono", Menlo, "JetBrains Mono", "Cascadia Mono", Consolas;
+}
+
+/* Tailwind v4 的 preflight 把原生 button 的光标改成了 default。
+ * 统一恢复可点击控件的 pointer，禁用态保持 not-allowed。 */
+button:not(:disabled),
+[role="button"]:not([aria-disabled="true"]) {
+  cursor: pointer;
+}
+
+button:disabled,
+[role="button"][aria-disabled="true"] {
+  cursor: not-allowed;
+}

@@ -1,0 +1,26 @@
+[package]
+name = "envpilot-desktop"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+envpilot-diagnose = { path = "../../../crates/diagnose" }
+envpilot-executor = { path = "../../../crates/executor" }
+envpilot-journal = { path = "../../../crates/journal" }
+envpilot-knowledge = { path = "../../../crates/knowledge" }
+envpilot-model = { path = "../../../crates/model" }
+envpilot-os = { path = "../../../crates/os" }
+envpilot-planner = { path = "../../../crates/planner" }
+envpilot-policy = { path = "../../../crates/policy" }
+envpilot-snapshot = { path = "../../../crates/snapshot" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+
+[dev-dependencies]
+envpilot-os = { path = "../../../crates/os", features = ["fake"] }

@@ -1,0 +1,12 @@
+{
+  "name": "envpilot",
+  "private": true,
+  "version": "0.1.0",
+  "packageManager": "pnpm@12.25.1",
+  "scripts": {
+    "dev": "pnpm --filter desktop dev",
+    "build": "pnpm --filter desktop build",
+    "lint": "pnpm --filter desktop lint",
+    "check:cross": "cargo clippy --workspace --all-targets --target x86_64-pc-windows-msvc --exclude envpilot-model -- -D warnings && cargo clippy --workspace --all-targets --target x86_64-unknown-linux-gnu --exclude envpilot-model -- -D warnings"
+  }
+}

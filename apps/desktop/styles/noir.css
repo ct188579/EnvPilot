@@ -1,0 +1,359 @@
+/* ---------------------------------------------------------------------------
+ * Noir theme — the single dark theme for the desktop app.
+ *
+ * Loaded after theme.css, so the semantic tokens below win over BoardUI's
+ * light (:root) and dark (.dark) sets at equal specificity. Everything here
+ * is a token: components keep using semantic utilities (bg-background-*,
+ * text-text-*, border-border-*) and inherit the palette from this file.
+ * --------------------------------------------------------------------------- */
+
+:root,
+.dark {
+  /* Surfaces */
+  --color-background-full: #0b0b0d;
+  --color-background-primary-default: #141417;
+  --color-background-primary-hover: #1b1b1f;
+  --color-background-primary-active: #222227;
+  --color-background-primary-disabled: #141417;
+  --color-background-inner-default: #101013;
+  --color-background-secondary-default: #100d0e;
+  --color-background-secondary-hover: #1a1a1e;
+  --color-background-tertiary-default: #1e1e22;
+  --color-background-tertiary-hover: #27272c;
+  --color-background-quaternary-default: #2a2a30;
+  --color-background-quaternary-hover: #34343a;
+  --color-background-recent-hire-role: #141417;
+  --color-avatar-neutral-background: #26262b;
+  --color-stat-card-icon-background: #1e1e22;
+  --color-input-disabled-background: #141417;
+  --color-notification-center-background: #141417;
+  --color-segmented-control-background: #17171a;
+  --color-segmented-control-selected-background: #26262b;
+  --color-theme-toggle-sidebar-background: #17171a;
+  --color-theme-toggle-sidebar-selected-background: #2a2a30;
+  --color-dropdown-item-hover-background: rgb(255 255 255 / 0.06);
+  --color-kbd-background: #26262b;
+  --color-kbd-subtle-background: #1e1e22;
+  --color-kbd-foreground: #a1a1a9;
+  --color-file-upload-icon-background: #26262b;
+  --color-file-upload-icon-foreground: #6f6f78;
+  --color-file-upload-icon-foreground-hover: #a1a1a9;
+  --color-ai-chat-composer-add-background: #1e1e22;
+  --color-ai-chat-composer-add-hover-background: #27272c;
+  --color-composer-panel-tab-background: #1e1e22;
+  --color-composer-panel-add-background: #1e1e22;
+  --color-composer-panel-add-hover-background: #27272c;
+  --color-composer-panel-tile-border: rgb(255 255 255 / 0.1);
+  --color-composer-panel-rail-background: #101013;
+  --color-questionnaire-key-background: #1e1e22;
+  --color-questionnaire-key-hover-background: #27272c;
+  --color-agent-progress-ring: rgb(255 255 255 / 0.2);
+  --color-project-board-empty-panel: rgb(255 255 255 / 0.04);
+  --color-project-board-empty-front: #1e1e22;
+  --color-project-board-empty-middle: #1a1a1e;
+  --color-project-board-empty-back: #17171a;
+  --color-project-board-empty-detail: #101013;
+  --color-ticket-detail-surface: #141417;
+  --color-ticket-detail-low-background: rgb(99 102 241 / 0.16);
+  --color-ticket-detail-low-hover: rgb(99 102 241 / 0.24);
+  --color-ticket-detail-medium-hover: rgb(245 158 11 / 0.24);
+  --color-ticket-detail-high-hover: rgb(249 115 22 / 0.24);
+  --color-ticket-detail-urgent-hover: rgb(244 63 94 / 0.24);
+  --color-ticket-detail-low-text: #a5b4fc;
+  --color-ticket-detail-resource-background: rgb(59 130 246 / 0.16);
+  --color-ticket-detail-resource-text: #7ab8ff;
+
+  /* Text */
+  --color-text-primary: #ffffff;
+  --color-text-secondary: #a1a1a9;
+  --color-text-tertiary: #6f6f78;
+  --color-text-disabled: #45454c;
+  --color-text-placeholder: #5c5c65;
+  --color-text-error-primary: #ff6b81;
+  --color-text-error-placeholder: #b4505f;
+  --color-text-destructive: #ff6b81;
+  --color-text-white: #ffffff;
+  --color-input-disabled-text: #45454c;
+
+  /* Foreground (icons + on-fill content) */
+  --color-foreground-full: #ffffff;
+  --color-foreground-icon-primary: #ffffff;
+  --color-foreground-icon-hover: #ffffff;
+  --color-foreground-icon-secondary: #a1a1a9;
+  --color-foreground-icon-tertiary: #6f6f78;
+  --color-foreground-icon-sidebar-tab: #a1a1a9;
+  --color-foreground-icon-quaternary: #45454c;
+  --color-foreground-icon-error: #ff6b81;
+  --color-foreground-icon-disabled: #45454c;
+  --color-foreground-disabled: #45454c;
+  --color-foreground-disabled-danger: #b4505f;
+  --color-input-disabled-foreground: #45454c;
+  --color-icon-button-disabled-foreground: #45454c;
+  --color-button-primary-disabled-foreground: #5c5c65;
+
+  /* Borders */
+  --color-border-button-default: rgb(255 255 255 / 0.08);
+  --color-border-button-hover: rgb(255 255 255 / 0.16);
+  --color-border-button-active: rgb(255 255 255 / 0.12);
+  --color-border-button-white: rgb(255 255 255 / 0.1);
+  --color-border-error-default: #ff6b81;
+  --color-border-checkbox-default: rgb(255 255 255 / 0.14);
+  --color-border-checkbox-hover: rgb(255 255 255 / 0.24);
+  --color-border-checkbox-active: rgb(255 255 255 / 0.24);
+  --color-border-checkbox-white: rgb(255 255 255 / 0.1);
+  --color-border-component-detail-container: rgb(255 255 255 / 0.07);
+  --color-border-ai-profile-card: rgb(255 255 255 / 0.07);
+  --color-border-table: rgb(255 255 255 / 0.06);
+  --color-border-button-group: rgb(255 255 255 / 0.08);
+  --color-border-sidebar-profile-hover: rgb(255 255 255 / 0.14);
+  --color-separator-border: rgb(255 255 255 / 0.07);
+  --color-separator-border-strong: rgb(255 255 255 / 0.12);
+  --color-border-focus-ring: #12d09c;
+
+  /* Accent — the green the whole system tints from */
+  --color-accent-50: #e8fdf6;
+  --color-accent-100: #c9f7e8;
+  --color-accent-200: #9cefda;
+  --color-accent-300: #5fe3c4;
+  --color-accent-400: #2fd8ac;
+  --color-accent-500: #12d09c;
+  --color-accent-600: #0fae83;
+  --color-accent-700: #0c8a69;
+  --color-accent-800: #0a6e54;
+  --color-accent-900: #07523f;
+  --color-accent-950: #042e24;
+
+  /* Controls */
+  --color-control-indicator-background: #ffffff;
+  --color-control-indicator-background-subtle: #f2f2f4;
+  --color-switch-off-chip-start: #3a3a41;
+  --color-switch-off-chip-end: #3a3a41;
+  --color-switch-on-chip-start: #12d09c;
+  --color-switch-on-chip-end: #0fae83;
+  --color-button-ghost-background: transparent;
+  --color-button-ghost-hover: rgb(255 255 255 / 0.08);
+  --color-button-ghost-active: rgb(255 255 255 / 0.12);
+  --color-button-ghost-disabled: transparent;
+  --color-button-ghost-foreground: #ffffff;
+  --color-button-ghost-disabled-foreground: #45454c;
+
+  /* State + status chips */
+  --color-state-success-text: #12d09c;
+  --color-state-success-base: rgb(18 208 156 / 0.14);
+  --color-status-lime-background: rgb(18 208 156 / 0.14);
+  --color-status-lime-text: #12d09c;
+  --color-status-yellow-background: rgb(245 158 11 / 0.16);
+  --color-status-yellow-text: #f5b942;
+  --color-status-rose-background: rgb(244 63 94 / 0.16);
+  --color-status-rose-text: #ff6b81;
+  --color-status-cyan-background: rgb(122 210 254 / 0.14);
+  --color-status-cyan-text: #7ad2fe;
+  --color-status-orange-background: rgb(249 115 22 / 0.16);
+  --color-status-orange-text: #fb923c;
+  --color-status-blue-background: rgb(59 130 246 / 0.16);
+  --color-status-blue-text: #7ab8ff;
+  --color-status-purple-background: rgb(167 139 250 / 0.16);
+  --color-status-purple-text: #b79bff;
+  --color-status-dot-green-halo: rgb(18 208 156 / 0.2);
+  --color-status-dot-yellow-halo: rgb(245 158 11 / 0.2);
+  --color-status-dot-indigo-halo: rgb(244 63 94 / 0.2);
+
+  --color-notification-information-background: rgb(122 210 254 / 0.14);
+  --color-notification-information-foreground: #7ad2fe;
+  --color-notification-success-background: rgb(18 208 156 / 0.14);
+  --color-notification-success-foreground: #12d09c;
+  --color-notification-error-background: rgb(244 63 94 / 0.16);
+  --color-notification-error-foreground: #ff6b81;
+
+  --color-badge-neutral-background: #1e1e22;
+  --color-team-menu-count-background: #1e1e22;
+  --color-team-menu-count-foreground: #a1a1a9;
+  --color-badge-new-background: rgb(18 208 156 / 0.14);
+  --color-badge-new-text: #12d09c;
+  --color-tab-count-selected-background: rgb(18 208 156 / 0.14);
+  --color-pill-tab-blue-selected-background: rgb(18 208 156 / 0.12);
+  --color-pill-tab-blue-hover-background: #1b1b1f;
+  --color-date-range-background: rgb(18 208 156 / 0.14);
+  --color-date-range-edge-background: rgb(18 208 156 / 0.32);
+
+  --color-calendar-event-blue-background: rgb(59 130 246 / 0.16);
+  --color-calendar-event-blue-title: #7ab8ff;
+  --color-calendar-event-blue-time: #7ab8ff;
+  --color-calendar-event-pink-background: rgb(236 72 153 / 0.16);
+  --color-calendar-event-pink-title: #f48fb1;
+  --color-calendar-event-pink-time: #f48fb1;
+  --color-calendar-event-purple-background: rgb(167 139 250 / 0.16);
+  --color-calendar-event-purple-title: #b79bff;
+  --color-calendar-event-purple-time: #b79bff;
+  --color-calendar-event-lime-background: rgb(18 208 156 / 0.14);
+  --color-calendar-event-lime-title: #12d09c;
+  --color-calendar-event-lime-time: #12d09c;
+  --color-calendar-event-emerald-background: rgb(16 185 129 / 0.16);
+  --color-calendar-event-emerald-title: #34d399;
+  --color-calendar-event-emerald-time: #34d399;
+
+  /* Charts */
+  --color-chart-track: rgb(255 255 255 / 0.08);
+  --color-chart-cursor: rgb(255 255 255 / 0.16);
+  --color-chart-neutral: #2a2a30;
+  --color-chart-1: #2fd8ac;
+  --color-chart-1-active: #12d09c;
+  --color-chart-5: #a06be0;
+  --color-chart-5-active: #b79bff;
+  --color-chart-agents-bar: #a06be0;
+  --color-chart-agents-bar-active: #b79bff;
+
+  /* Gradients */
+  --gradient-button-primary-default: linear-gradient(180deg, #17d9a4 0%, #0fae83 100%);
+  --gradient-button-primary-hover: linear-gradient(180deg, #2fe3b2 0%, #12c090 100%);
+  --gradient-button-primary-active: linear-gradient(180deg, #0fae83 0%, #0c8a69 100%);
+  --gradient-button-primary-disabled: linear-gradient(180deg, #1e1e22 0%, #17171a 100%);
+  --gradient-button-danger-default: linear-gradient(180deg, #f43f5e 0%, #e11d48 100%);
+  --gradient-button-danger-hover: linear-gradient(180deg, #fb7185 0%, #f43f5e 100%);
+  --gradient-button-danger-active: linear-gradient(180deg, #e11d48 0%, #be123c 100%);
+  --gradient-button-danger-disabled: linear-gradient(180deg, #2a1a1f 0%, #1c1316 100%);
+
+  /* Elevation */
+  --shadow-2xs: 0 1px rgb(0 0 0 / 0.4);
+  --shadow-xs: 0 1px 2px 0 rgb(0 0 0 / 0.45);
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.4), 0 1px 3px 0 rgb(0 0 0 / 0.5);
+  --shadow-md: 0 2px 4px -1px rgb(0 0 0 / 0.45), 0 4px 6px -1px rgb(0 0 0 / 0.55);
+  --shadow-lg: 0 4px 6px -2px rgb(0 0 0 / 0.45), 0 10px 15px -3px rgb(0 0 0 / 0.6);
+  --shadow-xl: 0 10px 10px -5px rgb(0 0 0 / 0.45), 0 20px 25px -5px rgb(0 0 0 / 0.65);
+  --shadow-card: 0 1px 1px 0 rgb(0 0 0 / 0.4);
+  --shadow-dropdown: 0 1px 1px 0 rgb(0 0 0 / 0.5), 0 8px 16px -4px rgb(0 0 0 / 0.6);
+  --shadow-sidebar: 0 0 0 1px rgb(255 255 255 / 0.05), 0 24px 48px -12px rgb(0 0 0 / 0.7);
+  --shadow-waitlist: 0 0 6px 0 rgb(0 0 0 / 0.4), 0 0 64px 0 rgb(0 0 0 / 0.6), 0 0 1px 0 rgb(255 255 255 / 0.06);
+  --shadow-nav-selected:
+    0 0 0 1px rgb(18 208 156 / 0.45),
+    inset 0 1px 0 0 rgb(255 255 255 / 0.06);
+  --shadow-checkbox-selected:
+    inset 0 2px 0 0 rgb(255 255 255 / 0.25),
+    inset 0 0 0 1px var(--color-accent-500);
+
+  /* Noir-only values: decorative art and gauges, which have no BoardUI token. */
+  --noir-gauge-from: #7ad2fe;
+  --noir-gauge-to: #4a7df5;
+  --noir-violet: #a06be0;
+  --noir-track: rgb(255 255 255 / 0.08);
+  --noir-bar: rgb(255 255 255 / 0.32);
+}
+
+/* ---------------------------------------------------------------------------
+ * App surfaces
+ * --------------------------------------------------------------------------- */
+
+/* The window canvas: near-black, lifted a touch under the header so the
+ * cards read as darker insets rather than as raised panels. */
+.noir-canvas {
+  background:
+    radial-gradient(900px 420px at 18% -8%, rgb(255 255 255 / 0.05), transparent 70%),
+    linear-gradient(180deg, #151517 0%, #0c0c0e 38%, #0a0a0c 100%);
+}
+
+.noir-panel {
+  border: 1px solid rgb(255 255 255 / 0.06);
+  background: linear-gradient(180deg, #121011 0%, #0f0c0d 100%);
+  box-shadow: var(--shadow-sidebar);
+}
+
+/* Cards sit darker than the canvas, with a soft lift toward the bottom edge.
+ * `isolation` keeps the decorative layers (z-index -1) between the card's own
+ * background and its content. */
+.noir-card {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.06);
+  border-radius: 24px;
+  background: linear-gradient(180deg, #0e0b0d 0%, #17171b 100%);
+  box-shadow: inset 0 1px 0 0 rgb(255 255 255 / 0.03);
+}
+
+/* Raised control inside a card: buttons, inset rows, the header toggles. */
+.noir-tile {
+  border: 1px solid rgb(255 255 255 / 0.07);
+  background: linear-gradient(180deg, #1b1b1f 0%, #17171a 100%);
+}
+
+/* The lighter rail on the trailing edge of a metric card, holding its chevron. */
+.noir-rail {
+  border-inline-start: 1px solid rgb(255 255 255 / 0.05);
+  background: rgb(255 255 255 / 0.025);
+}
+
+/* A card that is itself a link. The hover and focus states live here because
+ * .noir-card's own border, background and shadow sit outside Tailwind's
+ * layers and would beat the matching utilities. */
+.noir-link-card {
+  transition: border-color 150ms ease;
+}
+
+.noir-link-card:hover {
+  border-color: var(--color-border-button-hover);
+}
+
+.noir-link-card:focus-visible {
+  outline: 2px solid var(--color-border-focus-ring);
+  outline-offset: -2px;
+}
+
+/* Decorative art. Purely presentational, never interactive. */
+.noir-pattern-dots {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, rgb(160 107 224 / 0.6) 1px, transparent 1.7px);
+  background-size: 8px 8px;
+  -webkit-mask-image: radial-gradient(120% 95% at 100% 0%, #000 0%, transparent 68%);
+  mask-image: radial-gradient(120% 95% at 100% 0%, #000 0%, transparent 68%);
+  opacity: 0.55;
+}
+
+.noir-pattern-dots-blue {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 1px 1px, rgb(122 210 254 / 0.55) 1px, transparent 1.7px);
+  background-size: 8px 8px;
+  -webkit-mask-image: radial-gradient(110% 90% at 0% 100%, #000 0%, transparent 66%);
+  mask-image: radial-gradient(110% 90% at 0% 100%, #000 0%, transparent 66%);
+  opacity: 0.5;
+}
+
+.noir-pattern-lines {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background-image: repeating-linear-gradient(
+    115deg,
+    rgb(160 107 224 / 0.22) 0 1px,
+    transparent 1px 7px
+  );
+  -webkit-mask-image: linear-gradient(115deg, transparent 25%, #000 100%);
+  mask-image: linear-gradient(115deg, transparent 25%, #000 100%);
+}
+
+.noir-bar-fill {
+  background: var(--noir-bar);
+}
+
+/* Hero art: faded out toward the card's leading edge so the text stays clean. */
+.noir-hero-art {
+  -webkit-mask-image: linear-gradient(to right, transparent 30%, #000 70%);
+  mask-image: linear-gradient(to right, transparent 30%, #000 70%);
+}
+
+/* Table: the header row drops its fill so the card's surface carries through. */
+.bui-table th {
+  background-color: transparent;
+}
+
+/* Scrollbars stay out of the way on the dark canvas. */
+* {
+  scrollbar-color: rgb(255 255 255 / 0.14) transparent;
+  scrollbar-width: thin;
+}

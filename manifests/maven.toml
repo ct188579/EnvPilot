@@ -1,0 +1,35 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-12，Homebrew 7.0.19，arm64）：
+# formula `maven` 稳定版 3.10.2，没有 versioned formula，依赖 openjdk。
+id = "maven"
+name = "Maven"
+name_en = "Maven"
+category = "tool"
+summary = "Java 项目的构建与依赖管理；跑起来需要本机有 JDK。"
+summary_en = "Build and dependency management for Java projects; needs a local JDK."
+
+[detect]
+binaries = ["mvn"]
+probe = { program = "{binary}", args = ["-version"] }
+stream = "stdout"
+parse = { pattern = 'Apache Maven (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "3.10.2"
+formula = "maven"
+
+[verify]
+# 真验证：离线跑一次生命周期。空本地仓库加 -o，不联网、不依赖 ~/.m2；
+# 读不懂 pom.xml 或找不到 JDK 都会失败，这正是要报的结论。
+[[verify.checks]]
+id = "validate-pom"
+files = [{ name = "pom.xml", contents = "<project xmlns=\"http://maven.apache.org/POM/4.0.0\">\n  <modelVersion>4.0.0</modelVersion>\n  <groupId>envpilot</groupId>\n  <artifactId>check</artifactId>\n  <version>1.0.0</version>\n  <packaging>jar</packaging>\n</project>\n" }]
+argv = { program = "{binary}", args = ["-o", "-f", "{tmp}/pom.xml", "-Dmaven.repo.local={tmp}/repo", "validate"] }
+expect = { exit_code = 0, stdout_contains = "BUILD SUCCESS" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

@@ -1,0 +1,49 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-12，Homebrew 7.0.21，arm64）。
+# redis@6.2 已 disabled，所以不提供；也没有 redis@8.12，只能用无版本的 redis。
+# 无版本 formula 的 stable 会随上游漂移：装到的版本以 `brew info redis` 为准，
+# 与这里写的版本号不一致时重新核对。
+# 版本解析的正则还没在真机回放过：解析不出来时快照会如实报「无法从探测输出里解析版本」。
+id = "redis"
+name = "Redis"
+name_en = "Redis"
+category = "database"
+summary = "内存键值库；装完要启动服务并连上去 PING 通才算可用。"
+summary_en = "In-memory key-value store; it is only usable when the service starts and PING succeeds."
+
+[detect]
+binaries = ["redis-server", "redis-cli"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = '(?:Redis server v=|redis-cli )(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "8.12.2"
+formula = "redis"
+binaries = ["redis-cli"]
+
+[[install.versions]]
+version = "8.2.13"
+formula = "redis@8.2"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/redis@8.2/bin"
+binaries = ["redis-cli"]
+
+# 不起服务，后面的 PING 必然失败；启停命令都由仓库给，执行层只按 argv 跑。
+[install.service]
+start = { program = "brew", args = ["services", "start", "{formula}"] }
+stop = { program = "brew", args = ["services", "stop", "{formula}"] }
+
+[verify]
+# 真验证：连上服务执行 PING。服务没起或端口不对都会失败，这正是要报的结论。
+[[verify.checks]]
+id = "ping"
+argv = { program = "{binary}", args = ["ping"] }
+expect = { exit_code = 0, stdout_contains = "PONG" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

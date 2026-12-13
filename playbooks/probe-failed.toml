@@ -1,0 +1,8 @@
+id = "probe-failed"
+symptom = "probe-failed"
+title = "命令在，但版本探测跑不起来"
+title_en = "The command exists, but version probing fails"
+cause = "二进制存在，执行版本探测却失败：可能缺少动态库、权限不足，或安装本身已损坏。"
+cause_en = "The binary exists, but running the version probe fails: a missing dynamic library, insufficient permissions, or a broken install."
+fix = "先看证据里的探测报错；缺库就重装，权限问题就修权限，处理后重新扫描。自动修复等 planner 支持后再开放。"
+fix_en = "Read the probe error in the evidence first; reinstall if a library is missing, fix permissions if that is the issue, then rescan. Automatic repair will open once the planner supports it."

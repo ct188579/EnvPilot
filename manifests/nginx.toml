@@ -1,0 +1,43 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-12，Homebrew 7.0.19，arm64）。
+# Homebrew 把默认端口改成 8080（无需 sudo），verify 同时查配置语法和真实 HTTP 响应。
+id = "nginx"
+name = "Nginx"
+name_en = "Nginx"
+category = "tool"
+summary = "反向代理与静态站点服务器；装完要起服务并真的返回 200 才算可用。"
+summary_en = "A reverse proxy and static site server; it is only usable when the service starts and returns 200."
+
+[detect]
+binaries = ["nginx"]
+probe = { program = "{binary}", args = ["-v"] }
+stream = "stderr"
+parse = { pattern = 'nginx/(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "1.31.11"
+formula = "nginx"
+
+[install.service]
+start = { program = "brew", args = ["services", "start", "{formula}"] }
+stop = { program = "brew", args = ["services", "stop", "{formula}"] }
+
+[verify]
+# 先查配置文件语法，再请求一次：只有服务器真的在监听才算通过。
+[[verify.checks]]
+id = "config-test"
+argv = { program = "{binary}", args = ["-t"] }
+expect = { exit_code = 0 }
+
+[[verify.checks]]
+id = "http-response"
+# -f 让 4xx/5xx 变成非零退出码，所以 exit_code = 0 就是真的返回了成功响应。
+argv = { program = "curl", args = ["-fsS", "-o", "/dev/null", "http://localhost:8080"] }
+expect = { exit_code = 0 }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

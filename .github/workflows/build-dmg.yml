@@ -1,0 +1,63 @@
+name: build-dmg
+
+on:
+  workflow_dispatch:
+  push:
+    tags:
+      - "v*"
+
+jobs:
+  # 引擎在三个系统上跑同一套测试：manifest 解析、快照、planner、回滚都是假 OS 回放，
+  # 换平台能暴露「只在 macOS 上跑过」的假设。
+  test:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: . -> target
+
+      - run: cargo test --workspace --locked
+
+      - run: cargo clippy --workspace --all-targets --locked -- -D warnings
+
+  macos:
+    runs-on: macos-14
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12.25.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: |
+            . -> target
+            apps/desktop/src-tauri -> target
+
+      - run: pnpm install --frozen-lockfile
+
+      # CI=true 让 Tauri 跳过 Finder 排版（bundle_dmg.sh --skip-jenkins），
+      # 无图形会话的 runner 上 AppleScript 会超时。
+      - run: pnpm --filter desktop tauri build --bundles dmg
+        env:
+          CI: "true"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: envpilot-dmg
+          path: apps/desktop/src-tauri/target/release/bundle/dmg/*.dmg
+          if-no-files-found: error

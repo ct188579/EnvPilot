@@ -1,0 +1,6 @@
+target/
+node_modules/
+dist/
+.DS_Store
+# 本地 agent / 工具留下的记忆与缓存，不进仓库
+.workbuddy/

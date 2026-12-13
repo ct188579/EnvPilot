@@ -1,0 +1,36 @@
+# Fedora / RHEL 版 Ruby：装完要能执行代码并生成 JSON。
+id = "ruby"
+name = "Ruby"
+name_en = "Ruby"
+category = "language"
+summary = "Ruby 运行时；装完要能执行代码并生成 JSON 才算可用。"
+summary_en = "The Ruby runtime; it is only usable when code runs and emits JSON."
+
+[detect]
+binaries = ["ruby"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'ruby (?P<version>[0-9]+\.[0-9]+\.[0-9]+)' }
+
+[install]
+manager = "dnf"
+argv = { program = "pkexec", args = ["dnf", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "ruby"
+
+[verify]
+[[verify.checks]]
+id = "run-code"
+argv = { program = "ruby", args = ["-e", "puts 'ok'"] }
+expect = { exit_code = 0, stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "load-json"
+argv = { program = "ruby", args = ["-e", "require 'json'; puts JSON.generate(ok: true)"] }
+expect = { exit_code = 0, stdout_contains = '"ok":true' }
+
+[uninstall]
+program = "pkexec"
+args = ["dnf", "remove", "-y", "{formula}"]

@@ -1,0 +1,36 @@
+# Fedora / RHEL 版 PHP：装 php-cli，验证真的执行代码。
+id = "php"
+name = "PHP"
+name_en = "PHP"
+category = "language"
+summary = "PHP CLI；装完要能执行代码并输出 JSON 才算可用。"
+summary_en = "The PHP CLI; it is only usable when code runs and emits JSON."
+
+[detect]
+binaries = ["php"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'PHP (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "dnf"
+argv = { program = "pkexec", args = ["dnf", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "php-cli"
+
+[verify]
+[[verify.checks]]
+id = "run-code"
+argv = { program = "php", args = ["-r", "echo 'ok';"] }
+expect = { exit_code = 0, stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "json-extension"
+argv = { program = "php", args = ["-r", 'echo json_encode(["ok" => true]);'] }
+expect = { exit_code = 0, stdout_contains = '"ok":true' }
+
+[uninstall]
+program = "pkexec"
+args = ["dnf", "remove", "-y", "{formula}"]

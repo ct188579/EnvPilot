@@ -1,0 +1,19 @@
+[package]
+name = "envpilot-os"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[features]
+# 回放测试用的假适配器，只在 dev-dependencies 里打开。
+fake = []
+
+[dependencies]
+encoding_rs = "0.8"
+libc = "0.2"
+serde.workspace = true
+thiserror.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+# 只读地重新读取注册表里的 PATH：安装器改了环境变量，已运行的进程看不到。
+winreg = "0.55"

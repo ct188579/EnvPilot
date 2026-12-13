@@ -1,0 +1,37 @@
+# Debian / Ubuntu 版 PostgreSQL：包名与服务名都是 postgresql。
+# 数据库默认属主是 postgres 系统用户，验证用 pkexec 切换到它再执行查询。
+id = "postgresql"
+name = "PostgreSQL"
+name_en = "PostgreSQL"
+category = "database"
+summary = "关系型数据库；装完要起服务并连上库执行查询才算可用。"
+summary_en = "A relational database; it is only usable when the service runs and a query succeeds."
+
+[detect]
+binaries = ["psql", "postgres"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'psql \(PostgreSQL\) (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "apt"
+argv = { program = "pkexec", args = ["apt-get", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "postgresql"
+service = "postgresql"
+
+[install.service]
+start = { program = "pkexec", args = ["systemctl", "start", "{service}"] }
+stop = { program = "pkexec", args = ["systemctl", "stop", "{service}"] }
+
+[verify]
+[[verify.checks]]
+id = "select-one"
+argv = { program = "pkexec", args = ["--user", "postgres", "psql", "-d", "postgres", "--tuples-only", "--no-align", "-c", "SELECT 1"] }
+expect = { exit_code = 0, stdout_contains = "1" }
+
+[uninstall]
+program = "pkexec"
+args = ["apt-get", "remove", "-y", "{formula}"]

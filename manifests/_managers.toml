@@ -1,0 +1,56 @@
+# 路径 → 包管理器/来源。按顺序匹配，第一条命中生效；都不命中记为「手动安装」。
+# 只放与具体软件无关的规则：新增软件不需要改这里。
+
+# MySQL 官方安装包固定装在 /usr/local/mysql。必须排在 {brew_prefix}/ 前面，
+# 否则 Intel 机器上（Homebrew 前缀就是 /usr/local）会被误判成 Homebrew。
+[[rule]]
+prefix = "/usr/local/mysql/"
+manager = "官方安装包"
+
+[[rule]]
+prefix = "{brew_prefix}/"
+manager = "Homebrew"
+
+[[rule]]
+prefix = "{home}/.local/bin/"
+manager = "官方安装脚本"
+
+[[rule]]
+prefix = "/usr/bin/"
+manager = "系统自带"
+
+[[rule]]
+prefix = "/bin/"
+manager = "系统自带"
+
+[[rule]]
+prefix = "/usr/sbin/"
+manager = "系统自带"
+
+[[rule]]
+prefix = "/sbin/"
+manager = "系统自带"
+
+[[rule]]
+prefix = "/System/"
+manager = "系统自带"
+
+[[rule]]
+prefix = "/Library/Frameworks/"
+manager = "官方安装包"
+
+[[rule]]
+contains = "/.nvm/"
+manager = "nvm"
+
+[[rule]]
+contains = "/.volta/"
+manager = "Volta"
+
+[[rule]]
+contains = "/.asdf/"
+manager = "asdf"
+
+[[rule]]
+contains = "/.local/share/mise/"
+manager = "mise"

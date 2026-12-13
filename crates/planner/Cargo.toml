@@ -1,0 +1,15 @@
+[package]
+name = "envpilot-planner"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+envpilot-diagnose.workspace = true
+envpilot-executor.workspace = true
+envpilot-journal.workspace = true
+envpilot-knowledge.workspace = true
+envpilot-os.workspace = true
+envpilot-policy.workspace = true
+envpilot-snapshot.workspace = true
+thiserror.workspace = true

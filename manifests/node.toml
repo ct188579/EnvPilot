@@ -1,0 +1,38 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-10，Homebrew 7.0.19，arm64）。
+# node@22 已 deprecated、node@20 已 disabled，所以不提供。
+id = "node"
+name = "Node.js"
+name_en = "Node.js"
+category = "language"
+summary = "前端与全栈开发运行时，附带 npm。"
+summary_en = "Frontend and full-stack runtime, bundled with npm."
+
+[detect]
+binaries = ["node"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = '^v(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "26.14.0"
+formula = "node"
+
+[[install.versions]]
+version = "24.23.0"
+formula = "node@24"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/node@24/bin"
+
+[verify]
+[[verify.checks]]
+id = "crypto-uuid"
+argv = { program = "{binary}", args = ["-e", "console.log(require('node:crypto').randomUUID().length)"] }
+expect = { stdout_contains = "36" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

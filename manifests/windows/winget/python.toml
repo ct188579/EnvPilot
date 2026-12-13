@@ -1,0 +1,37 @@
+# Windows 版 Python：winget 包 id 带版本号；装完要能导入标准库模块。
+id = "python"
+name = "Python"
+name_en = "Python"
+category = "language"
+summary = "Python 3 运行时；用 winget 安装，装完要能导入标准库模块才算可用。"
+summary_en = "The Python 3 runtime installed with winget; it is only usable when standard-library modules import."
+
+[detect]
+binaries = ["python3", "python", "py"]
+probe = { program = "{binary}", args = ["--version"] }
+# 旧版 Python 把版本打到 stderr，这里两路都收。
+stream = "any"
+parse = { pattern = 'Python (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "Python.Python.3.13"
+
+[verify]
+[[verify.checks]]
+id = "stdlib"
+argv = { program = "python", args = ["-c", "import ssl, sqlite3; print('ok')"] }
+expect = { stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "venv"
+argv = { program = "python", args = ["-m", "venv", "{tmp}/venv"] }
+expect = { exit_code = 0 }
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

@@ -1,0 +1,45 @@
+# Windows 版 JDK：winget 的 Eclipse Temurin 21；验证真的编译并运行。
+id = "java"
+name = "Java (OpenJDK)"
+name_en = "Java (OpenJDK)"
+category = "language"
+summary = "OpenJDK 21（Temurin）；装完要能编译并运行一段 Java 才算可用。"
+summary_en = "OpenJDK 21 (Temurin); it is only usable when a small Java program compiles and runs."
+
+[detect]
+binaries = ["java", "javac"]
+probe = { program = "{binary}", args = ["-version"] }
+stream = "any"
+parse = { pattern = 'openjdk version "(?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "EclipseAdoptium.Temurin.21.JDK"
+
+[verify]
+[[verify.checks]]
+id = "compile"
+argv = { program = "javac", args = ["-d", "{tmp}", "{tmp}/Hello.java"] }
+expect = { exit_code = 0 }
+
+[[verify.checks.files]]
+name = "Hello.java"
+contents = '''public class Hello {
+    public static void main(String[] args) {
+        System.out.println("ok");
+    }
+}
+'''
+
+[[verify.checks]]
+id = "run"
+argv = { program = "java", args = ["-cp", "{tmp}", "Hello"] }
+expect = { stdout_contains = "ok" }
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

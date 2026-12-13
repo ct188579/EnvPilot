@@ -1,0 +1,5 @@
+Apache Maven 3.9.16 (2bdd9fddda4b155ebf8000e807eb73fd829a51d5)
+Maven home: /Applications/IntelliJ IDEA.app/Contents/plugins/maven-plugin/lib/maven3
+Java version: 25.0.4.1, vendor: Microsoft, runtime: ~/Library/Java/JavaVirtualMachines/ms-25.0.4.1/Contents/Home
+Default locale: en_KR, platform encoding: UTF-8
+OS name: "mac os x", version: "15.8.1", arch: "aarch64", family: "mac"

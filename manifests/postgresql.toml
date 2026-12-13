@@ -1,0 +1,40 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-12，Homebrew 7.0.19，arm64）。
+# postgresql@18 是 keg-only：装完不会自动进 PATH，需要 bin_dir；链接由 planner 用 link --force 完成。
+# 装完要启服务，否则连库验证必然失败；启停命令都由仓库给，执行层只按 argv 跑。
+id = "postgresql"
+name = "PostgreSQL"
+name_en = "PostgreSQL"
+category = "database"
+summary = "功能完整的关系型数据库；装完要启动服务并连上库执行查询才算可用。"
+summary_en = "A full-featured relational database; it is only usable when the service starts and a query succeeds."
+
+[detect]
+binaries = ["psql", "postgres"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'psql \(PostgreSQL\) (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "18.7"
+formula = "postgresql@18"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/postgresql@18/bin"
+
+[install.service]
+start = { program = "brew", args = ["services", "start", "{formula}"] }
+stop = { program = "brew", args = ["services", "stop", "{formula}"] }
+
+[verify]
+# 真验证：连上默认库执行查询。服务没起或集群没初始化都会失败，这正是要报的结论。
+[[verify.checks]]
+id = "select-one"
+argv = { program = "{binary}", args = ["--no-psqlrc", "--batch", "--tuples-only", "-d", "postgres", "-c", "SELECT 1"] }
+expect = { exit_code = 0, stdout_contains = "1" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

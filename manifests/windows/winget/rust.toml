@@ -1,0 +1,47 @@
+# Windows 版 Rust：winget 包 id 是 Rustlang.Rustup（rustup-init.exe）。
+# 核对自 winget-pkgs 的 installer 清单：静默开关是 `-y -q`，装的是默认 stable 工具链，
+# 并把 %USERPROFILE%\.cargo\bin 写进用户 PATH。
+#
+# 验证只编译到元数据（`--emit=metadata`）：这一步不链接，不需要 MSVC 链接器，
+# 但足以证明编译器能把真实代码编过。要产出可执行文件仍需 Visual Studio 的
+# C++ 生成工具，EnvPilot 不代装。
+id = "rust"
+name = "Rust"
+name_en = "Rust"
+category = "language"
+summary = "Rust 语言与 cargo（通过 rustup 安装）；编译出可执行文件还需要 Visual Studio 的 C++ 生成工具。"
+summary_en = "Rust and cargo installed through rustup; producing executables additionally needs the Visual Studio C++ build tools."
+
+[detect]
+binaries = ["rustc", "cargo"]
+# rustup 把 shim 放在这里，通常已经写进用户 PATH，列出来兜底。
+search_dirs = ["{home}/.cargo/bin"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'rustc (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "Rustlang.Rustup"
+
+[verify]
+[[verify.checks]]
+id = "compile"
+argv = { program = "rustc", args = ["--edition", "2021", "--emit=metadata", "-o", "{tmp}/hello.rmeta", "{tmp}/hello.rs"] }
+expect = { exit_code = 0 }
+
+[[verify.checks.files]]
+name = "hello.rs"
+contents = '''fn main() {
+    println!("ok");
+}
+'''
+
+[uninstall]
+# 只卸 rustup 本身；%USERPROFILE%\.cargo 与 .rustup 里的工具链与缓存不删。
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

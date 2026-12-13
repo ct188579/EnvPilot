@@ -1,0 +1,54 @@
+# Linux 的路径 → 安装来源。按顺序匹配，第一条命中生效。
+# 单看路径分不出 apt 还是 dnf，所以系统仓库装的统一记「系统包管理器」。
+
+[[rule]]
+prefix = "/usr/local/bin/"
+manager = "手动安装"
+
+[[rule]]
+prefix = "/usr/bin/"
+manager = "系统包管理器"
+
+[[rule]]
+prefix = "/usr/sbin/"
+manager = "系统包管理器"
+
+[[rule]]
+prefix = "/bin/"
+manager = "系统包管理器"
+
+[[rule]]
+prefix = "/sbin/"
+manager = "系统包管理器"
+
+[[rule]]
+prefix = "/snap/"
+manager = "Snap"
+
+[[rule]]
+prefix = "/opt/"
+manager = "手动安装"
+
+[[rule]]
+prefix = "{home}/.local/bin/"
+manager = "官方安装脚本"
+
+[[rule]]
+contains = "/.nvm/"
+manager = "nvm"
+
+[[rule]]
+contains = "/.volta/"
+manager = "Volta"
+
+[[rule]]
+contains = "/.asdf/"
+manager = "asdf"
+
+[[rule]]
+contains = "/.local/share/mise/"
+manager = "mise"
+
+[[rule]]
+contains = "/.cargo/bin/"
+manager = "rustup"

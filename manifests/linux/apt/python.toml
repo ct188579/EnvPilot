@@ -1,0 +1,36 @@
+# Linux 版 Python：装发行版的 python3，版本随发行版走。
+id = "python"
+name = "Python"
+name_en = "Python"
+category = "language"
+summary = "发行版仓库里的 Python 3；装完要能导入标准库模块才算可用。"
+summary_en = "Python 3 from the distribution repository; it is only usable when standard-library modules import."
+
+[detect]
+binaries = ["python3", "python"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'Python (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "apt"
+argv = { program = "pkexec", args = ["apt-get", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "python3"
+
+[verify]
+[[verify.checks]]
+id = "stdlib"
+argv = { program = "python3", args = ["-c", "import ssl, sqlite3; print('ok')"] }
+expect = { stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "venv"
+argv = { program = "python3", args = ["-m", "venv", "{tmp}/venv"] }
+expect = { exit_code = 0 }
+
+[uninstall]
+program = "pkexec"
+args = ["apt-get", "remove", "-y", "{formula}"]

@@ -1,0 +1,40 @@
+# Windows 版 PHP：winget 包 id 是 PHP.PHP.NTS.8.3（非线程安全构建，适合 CLI）。
+# 核对自 winget-pkgs 的 installer 清单：zip 解包 + PortableCommandAlias `php`，
+# winget 会在 WinGet\Links 里建 php.exe 链接，那个目录在用户 PATH 上。
+id = "php"
+name = "PHP"
+name_en = "PHP"
+category = "language"
+summary = "PHP CLI（非线程安全构建）；装完要能执行代码并输出 JSON 才算可用。"
+summary_en = "The PHP CLI (non-thread-safe build); it is only usable when code runs and emits JSON."
+
+[detect]
+binaries = ["php"]
+# winget 的 portable 安装会在 Links 里放 php.exe；PATH 里没有时靠这里兜底。
+search_dirs = ["{home}/AppData/Local/Microsoft/WinGet/Links"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'PHP (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "PHP.PHP.NTS.8.3"
+
+[verify]
+[[verify.checks]]
+id = "run-code"
+argv = { program = "php", args = ["-r", "echo 'ok';"] }
+expect = { exit_code = 0, stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "json-extension"
+argv = { program = "php", args = ["-r", 'echo json_encode(["ok" => true]);'] }
+expect = { exit_code = 0, stdout_contains = '"ok":true' }
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

@@ -1,0 +1,38 @@
+# Windows 的路径 → 安装来源。按顺序匹配，第一条命中生效。
+# 路径用反斜杠，规则用单引号字符串，避免转义。
+
+[[rule]]
+contains = '\Microsoft\WinGet\Packages\'
+manager = "winget"
+
+[[rule]]
+contains = '\AppData\Local\Programs\'
+manager = "官方安装包"
+
+[[rule]]
+contains = '\Microsoft\WindowsApps\'
+manager = "系统自带"
+
+[[rule]]
+prefix = 'C:\Windows\'
+manager = "系统自带"
+
+[[rule]]
+contains = '\AppData\Roaming\npm\'
+manager = "npm"
+
+[[rule]]
+contains = '\AppData\Local\pnpm\'
+manager = "pnpm"
+
+[[rule]]
+contains = '\scoop\apps\'
+manager = "Scoop"
+
+[[rule]]
+contains = '\ProgramData\chocolatey\'
+manager = "Chocolatey"
+
+[[rule]]
+contains = '\.cargo\bin\'
+manager = "rustup"

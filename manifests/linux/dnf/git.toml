@@ -1,0 +1,37 @@
+# Fedora / RHEL 版 Git：由 dnf 从发行版仓库安装，版本随发行版走。
+# 需要 root：用 pkexec 弹一次系统授权，应用本身不常驻管理员权限。
+id = "git"
+name = "Git"
+name_en = "Git"
+category = "tool"
+summary = "版本控制工具；从发行版仓库安装，装完要能建仓库并读到状态才算可用。"
+summary_en = "Version control from the distribution repository; it is only usable when a repo can be created and read back."
+
+[detect]
+binaries = ["git"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'git version (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "dnf"
+argv = { program = "pkexec", args = ["dnf", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "git"
+
+[verify]
+[[verify.checks]]
+id = "init-repo"
+argv = { program = "git", args = ["init", "{tmp}/repo"] }
+expect = { exit_code = 0 }
+
+[[verify.checks]]
+id = "read-status"
+argv = { program = "git", args = ["-C", "{tmp}/repo", "status", "--short"] }
+expect = { exit_code = 0 }
+
+[uninstall]
+program = "pkexec"
+args = ["dnf", "remove", "-y", "{formula}"]

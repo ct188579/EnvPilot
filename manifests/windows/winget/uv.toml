@@ -1,0 +1,39 @@
+# Windows 版 uv：winget 包 id 是 astral-sh.uv（uv 官方文档给的安装方式）。
+# winget 把 uv.exe 链到 WinGet\Links，那里默认在用户 PATH 上；不在时靠 search_dirs 兜底。
+id = "uv"
+name = "uv"
+name_en = "uv"
+category = "tool"
+summary = "极快的 Python 包与虚拟环境管理器；用 winget 安装，装完要能建出虚拟环境并跑起来。"
+summary_en = "An extremely fast Python package and environment manager installed with winget; it is only usable when a virtual environment can be created and run."
+
+[detect]
+binaries = ["uv"]
+# winget 的 portable 包装完会在这里放一个 uv.exe 链接。
+search_dirs = ["{home}/AppData/Local/Microsoft/WinGet/Links"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'uv (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "astral-sh.uv"
+
+[verify]
+[[verify.checks]]
+id = "create-venv"
+argv = { program = "uv", args = ["venv", "{tmp}/venv"] }
+expect = { exit_code = 0 }
+
+[[verify.checks]]
+id = "venv-python"
+argv = { program = "{tmp}/venv/Scripts/python.exe", args = ["-c", "print('ok')"] }
+expect = { stdout_contains = "ok" }
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

@@ -1,0 +1,94 @@
+# 技术栈只引用 manifest id 和 _dependencies.toml 里的依赖 id。
+# 软件按单个 manifest 安装；项目依赖 EnvPilot 不安装，只给声明片段和官网入口。
+# 引用了不存在的软件或依赖，cargo test 会失败。
+
+[[stack]]
+id = "java-backend"
+name = "Java 后端开发"
+name_en = "Java Backend"
+description = "JDK、Maven、Gradle 加 MySQL、PostgreSQL、Redis；再配上 Spring Boot 和 MyBatis-Plus 的依赖声明。"
+description_en = "JDK, Maven, and Gradle with MySQL, PostgreSQL, and Redis, plus dependency snippets for Spring Boot and MyBatis-Plus."
+tools = ["java", "maven", "gradle", "mysql", "postgresql", "redis"]
+dependencies = [
+  "spring-boot-starter-web",
+  "mybatis-plus",
+  "spring-boot-starter-data-jpa",
+  "spring-boot-starter-data-redis",
+  "spring-boot-starter-data-elasticsearch",
+  "spring-kafka",
+  "spring-boot-starter-amqp",
+  "mysql-connector-j",
+  "postgresql-driver",
+  "lombok",
+  "flyway-core",
+  "junit-jupiter",
+  "spring-boot-starter-security",
+  "spring-cloud-starter",
+]
+
+[[stack]]
+id = "frontend"
+name = "前端开发"
+name_en = "Frontend"
+description = "Node.js 自带 npm 和 npx，配上 Git 就能开始写页面；依赖里是 React 工具链。"
+description_en = "Node.js bundles npm and npx; add Git and you can start building pages, with the React toolchain listed as dependencies."
+tools = ["node", "git"]
+dependencies = [
+  "react",
+  "vite",
+  "typescript",
+  "tailwindcss",
+  "react-router",
+  "zustand",
+  "axios",
+  "vitest",
+  "eslint",
+]
+
+[[stack]]
+id = "python-ai"
+name = "Python AI 开发"
+name_en = "Python AI"
+description = "Python 运行时加 uv 建虚拟环境；依赖里覆盖 FastAPI、PyTorch 与 LangChain。Apple Silicon 上走 MPS。"
+description_en = "A Python runtime plus uv for virtual environments, with FastAPI, PyTorch, and LangChain as dependencies. Uses MPS on Apple silicon."
+tools = ["python", "uv"]
+dependencies = [
+  "fastapi",
+  "uvicorn",
+  "sqlalchemy",
+  "pydantic",
+  "pytest",
+  "ruff",
+  "numpy",
+  "pandas",
+  "torch",
+  "transformers",
+  "langchain",
+]
+
+[[stack]]
+id = "go-backend"
+name = "Go 后端开发"
+name_en = "Go Backend"
+description = "Go 工具链加 Redis、PostgreSQL 和 Git；依赖里是 Gin、GORM 和 Cobra。"
+description_en = "The Go toolchain with Redis, PostgreSQL, and Git, plus Gin, GORM, and Cobra as dependencies."
+tools = ["go", "git", "redis", "postgresql"]
+dependencies = ["gin", "gorm", "cobra"]
+
+[[stack]]
+id = "php-laravel"
+name = "PHP / Laravel"
+name_en = "PHP / Laravel"
+description = "PHP 运行时加 MySQL、Redis 和 Git；依赖里是 Laravel 自己的包管理声明。"
+description_en = "A PHP runtime with MySQL, Redis, and Git, plus Laravel packages declared through Composer."
+tools = ["php", "mysql", "redis", "git"]
+dependencies = ["laravel-framework", "guzzle", "pest"]
+
+[[stack]]
+id = "ruby-rails"
+name = "Ruby / Rails"
+name_en = "Ruby / Rails"
+description = "Ruby 运行时加 PostgreSQL、Redis 和 Git；依赖里是 Rails、Sidekiq 和 RSpec。"
+description_en = "A Ruby runtime with PostgreSQL, Redis, and Git, plus Rails, Sidekiq, and RSpec as dependencies."
+tools = ["ruby", "postgresql", "redis", "git"]
+dependencies = ["rails", "pg", "sidekiq", "rspec-rails", "rubocop"]

@@ -1,0 +1,37 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-12，Homebrew 7.0.19，arm64）。
+# macOS 自带的 /usr/bin/php 长期不更新，Homebrew 的 php 链接在 prefix/bin 里，PATH 顺序决定生效的是哪个。
+id = "php"
+name = "PHP"
+name_en = "PHP"
+category = "language"
+summary = "Web 后端常用语言，Laravel 等框架依赖它；装完能跑通一段代码才算可用。"
+summary_en = "A common web backend language used by frameworks like Laravel; it is only usable when code actually runs."
+
+[detect]
+binaries = ["php"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'PHP (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "8.6.0"
+formula = "php"
+
+[verify]
+[[verify.checks]]
+id = "run-code"
+argv = { program = "{binary}", args = ["-r", "echo 'ok';"] }
+expect = { exit_code = 0, stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "json-extension"
+argv = { program = "{binary}", args = ["-r", "echo json_encode(['ok' => true]);"] }
+expect = { exit_code = 0, stdout_contains = '"ok":true' }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

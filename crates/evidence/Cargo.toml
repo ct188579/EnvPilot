@@ -1,0 +1,11 @@
+[package]
+name = "envpilot-evidence"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[dependencies]
+envpilot-os.workspace = true
+regex.workspace = true
+serde.workspace = true
+thiserror.workspace = true

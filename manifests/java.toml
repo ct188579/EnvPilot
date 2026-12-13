@@ -1,0 +1,57 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-10，Homebrew 7.0.19，arm64）。
+# openjdk 全系列都是 keg-only：装完不会进 PATH，需要 bin_dir 与 JAVA_HOME。
+id = "java"
+name = "Java (JDK)"
+name_en = "Java (JDK)"
+category = "language"
+summary = "后端与课程作业常用；装完要设 JAVA_HOME，Maven 才找得到。"
+summary_en = "Common for backend work and coursework; set JAVA_HOME after installing so Maven can find it."
+
+[detect]
+binaries = ["java"]
+probe = { program = "{binary}", args = ["-version"] }
+stream = "stderr"
+parse = { pattern = 'version "(?P<version>[^"]+)"' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "27.0.1.1"
+formula = "openjdk"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/openjdk/bin"
+env = [{ name = "JAVA_HOME", value = "{brew_prefix}/opt/openjdk/libexec/openjdk.jdk/Contents/Home" }]
+
+[[install.versions]]
+version = "25.0.5.1"
+formula = "openjdk@25"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/openjdk@25/bin"
+env = [{ name = "JAVA_HOME", value = "{brew_prefix}/opt/openjdk@25/libexec/openjdk.jdk/Contents/Home" }]
+
+[[install.versions]]
+version = "21.0.13.1"
+formula = "openjdk@21"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/openjdk@21/bin"
+env = [{ name = "JAVA_HOME", value = "{brew_prefix}/opt/openjdk@21/libexec/openjdk.jdk/Contents/Home" }]
+
+[[install.versions]]
+version = "17.0.21.1"
+formula = "openjdk@17"
+keg_only = true
+bin_dir = "{brew_prefix}/opt/openjdk@17/bin"
+env = [{ name = "JAVA_HOME", value = "{brew_prefix}/opt/openjdk@17/libexec/openjdk.jdk/Contents/Home" }]
+
+[verify]
+[[verify.checks]]
+id = "single-file-source"
+files = [{ name = "EnvPilotCheck.java", contents = "public class EnvPilotCheck {\n    public static void main(String[] args) {\n        System.out.println(\"ok\");\n    }\n}\n" }]
+argv = { program = "{binary}", args = ["{tmp}/EnvPilotCheck.java"] }
+expect = { stdout_contains = "ok" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

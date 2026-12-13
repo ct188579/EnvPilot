@@ -1,0 +1,36 @@
+# 版本与 formula 名核对自 `brew info --json=v2`（2026-12-10，Homebrew 7.0.19，arm64）。
+id = "git"
+name = "Git"
+name_en = "Git"
+category = "tool"
+summary = "版本控制。系统自带的是 Xcode Command Line Tools 里的版本。"
+summary_en = "Version control. The system copy comes from Xcode Command Line Tools."
+
+[detect]
+binaries = ["git"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'git version (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "homebrew"
+argv = { program = "brew", args = ["install", "{formula}"] }
+
+[[install.versions]]
+version = "2.56.1"
+formula = "git"
+
+[verify]
+[[verify.checks]]
+id = "init-repo"
+argv = { program = "{binary}", args = ["init", "--quiet", "{tmp}/repo"] }
+expect = { exit_code = 0 }
+
+[[verify.checks]]
+id = "rev-parse"
+argv = { program = "{binary}", args = ["-C", "{tmp}/repo", "rev-parse", "--is-inside-work-tree"] }
+expect = { stdout_contains = "true" }
+
+[uninstall]
+program = "brew"
+args = ["uninstall", "{formula}"]

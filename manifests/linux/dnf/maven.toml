@@ -1,0 +1,41 @@
+# Fedora / RHEL 版 Maven：离线跑一次 validate，不联网下载插件。
+id = "maven"
+name = "Maven"
+name_en = "Maven"
+category = "tool"
+summary = "Java 项目构建工具；装完要能离线跑通一个最小 POM 的 validate。"
+summary_en = "The Java build tool; it is only usable when a minimal POM validates offline."
+
+[detect]
+binaries = ["mvn"]
+probe = { program = "{binary}", args = ["-version"] }
+stream = "stdout"
+parse = { pattern = 'Apache Maven (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "dnf"
+argv = { program = "pkexec", args = ["dnf", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "maven"
+
+[verify]
+[[verify.checks]]
+id = "validate"
+argv = { program = "mvn", args = ["-o", "-f", "{tmp}/pom.xml", "-Dmaven.repo.local={tmp}/m2", "validate"] }
+expect = { exit_code = 0, stdout_contains = "BUILD SUCCESS" }
+
+[[verify.checks.files]]
+name = "pom.xml"
+contents = '''<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>dev.envpilot</groupId>
+  <artifactId>verify</artifactId>
+  <version>1</version>
+</project>
+'''
+
+[uninstall]
+program = "pkexec"
+args = ["dnf", "remove", "-y", "{formula}"]

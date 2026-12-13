@@ -1,0 +1,472 @@
+# 技术栈里的项目依赖：只在项目里声明，EnvPilot 不安装它们。
+# snippet 原样展示、原样复制；url 指向官网或官方依赖文档，人工核对过。
+# 版本交给框架 BOM 管理的依赖不写 <version>，避免把过时版本号抄进项目。
+
+# ---------- Java / Maven ----------
+
+[[dependency]]
+id = "spring-boot-starter-web"
+name = "Spring Boot Web"
+name_en = "Spring Boot Web"
+ecosystem = "maven"
+url = "https://docs.spring.io/spring-boot/reference/web/servlet.html"
+snippet = '''<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-web</artifactId>
+</dependency>'''
+note = "Spring MVC 与内嵌 Tomcat，REST 服务的起点；版本由 Spring Boot BOM 管理。"
+note_en = "Spring MVC plus embedded Tomcat, the starting point for REST services; the version comes from the Spring Boot BOM."
+
+[[dependency]]
+id = "spring-boot-starter-data-jpa"
+name = "Spring Data JPA"
+name_en = "Spring Data JPA"
+ecosystem = "maven"
+url = "https://spring.io/projects/spring-data-jpa"
+snippet = '''<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-data-jpa</artifactId>
+</dependency>'''
+note = "用实体和 Repository 访问数据库；还需要下面某个 JDBC 驱动才能真正连库。"
+note_en = "Access databases through entities and repositories; pair it with one of the JDBC drivers below."
+
+[[dependency]]
+id = "spring-boot-starter-data-redis"
+name = "Spring Data Redis"
+name_en = "Spring Data Redis"
+ecosystem = "maven"
+url = "https://spring.io/projects/spring-data-redis"
+snippet = '''<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-data-redis</artifactId>
+</dependency>'''
+note = "默认用 Lettuce 连接本地 Redis；技术栈里的 Redis 装好即可直接连。"
+note_en = "Uses Lettuce to talk to Redis; the Redis from this stack is ready to connect once installed."
+
+[[dependency]]
+id = "spring-boot-starter-data-elasticsearch"
+name = "Spring Data Elasticsearch"
+name_en = "Spring Data Elasticsearch"
+ecosystem = "maven"
+url = "https://docs.spring.io/spring-data/elasticsearch/reference/"
+snippet = '''<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-data-elasticsearch</artifactId>
+</dependency>'''
+note = "客户端在本地，但 Elasticsearch 服务端 EnvPilot 暂不代装，按官网文档单独安装。"
+note_en = "The client lives in your project; EnvPilot does not install the Elasticsearch server yet, so install it from the official docs."
+
+[[dependency]]
+id = "spring-kafka"
+name = "Spring for Apache Kafka"
+name_en = "Spring for Apache Kafka"
+ecosystem = "maven"
+url = "https://spring.io/projects/spring-kafka"
+snippet = '''<dependency>
+  <groupId>org.springframework.kafka</groupId>
+  <artifactId>spring-kafka</artifactId>
+</dependency>'''
+note = "Kafka 客户端与服务端分开，本地 broker 需要单独准备。"
+note_en = "Kafka clients and brokers are separate; prepare a local broker on your own."
+
+[[dependency]]
+id = "spring-boot-starter-amqp"
+name = "Spring AMQP（RabbitMQ）"
+name_en = "Spring AMQP (RabbitMQ)"
+ecosystem = "maven"
+url = "https://spring.io/projects/spring-amqp"
+snippet = '''<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-amqp</artifactId>
+</dependency>'''
+note = "RabbitMQ 客户端；本地 broker 需要单独准备。"
+note_en = "RabbitMQ client; prepare a local broker on your own."
+
+[[dependency]]
+id = "mysql-connector-j"
+name = "MySQL 驱动"
+name_en = "MySQL Connector/J"
+ecosystem = "maven"
+url = "https://dev.mysql.com/doc/connector-j/en/"
+snippet = '''<dependency>
+  <groupId>com.mysql</groupId>
+  <artifactId>mysql-connector-j</artifactId>
+  <scope>runtime</scope>
+</dependency>'''
+note = "连本机 MySQL 用；Spring Boot BOM 已经锁好版本。"
+note_en = "For connecting to a local MySQL; the Spring Boot BOM already manages the version."
+
+[[dependency]]
+id = "postgresql-driver"
+name = "PostgreSQL 驱动"
+name_en = "PostgreSQL JDBC"
+ecosystem = "maven"
+url = "https://jdbc.postgresql.org/"
+snippet = '''<dependency>
+  <groupId>org.postgresql</groupId>
+  <artifactId>postgresql</artifactId>
+  <scope>runtime</scope>
+</dependency>'''
+note = "连本机 PostgreSQL 用；技术栈里的 PostgreSQL 装好即可直接连。"
+note_en = "For connecting to a local PostgreSQL; the PostgreSQL from this stack is ready to connect once installed."
+
+[[dependency]]
+id = "lombok"
+name = "Lombok"
+name_en = "Lombok"
+ecosystem = "maven"
+url = "https://projectlombok.org/"
+snippet = '''<dependency>
+  <groupId>org.projectlombok</groupId>
+  <artifactId>lombok</artifactId>
+  <optional>true</optional>
+</dependency>'''
+note = "编译期生成 getter/setter；IDEA 和 VS Code 需要装对应插件，否则会标红。"
+note_en = "Generates getters and setters at compile time; install the IDE plugin or the editor will show false errors."
+
+[[dependency]]
+id = "flyway-core"
+name = "Flyway"
+name_en = "Flyway"
+ecosystem = "maven"
+url = "https://documentation.red-gate.com/flyway"
+snippet = '''<dependency>
+  <groupId>org.flywaydb</groupId>
+  <artifactId>flyway-core</artifactId>
+</dependency>'''
+note = "数据库版本迁移；MySQL 和 PostgreSQL 还要加对应的 flyway-database-* 模块。"
+note_en = "Versioned database migrations; add the matching flyway-database-* module for MySQL or PostgreSQL."
+
+[[dependency]]
+id = "junit-jupiter"
+name = "JUnit 5"
+name_en = "JUnit 5"
+ecosystem = "maven"
+url = "https://junit.org/junit5/"
+snippet = '''<dependency>
+  <groupId>org.junit.jupiter</groupId>
+  <artifactId>junit-jupiter</artifactId>
+  <scope>test</scope>
+</dependency>'''
+note = "配合 spring-boot-starter-test 使用。"
+note_en = "Use it together with spring-boot-starter-test."
+
+[[dependency]]
+id = "mybatis-plus"
+name = "MyBatis-Plus"
+name_en = "MyBatis-Plus"
+ecosystem = "maven"
+url = "https://baomidou.com/"
+snippet = '''<dependency>
+  <groupId>com.baomidou</groupId>
+  <artifactId>mybatis-plus-spring-boot3-starter</artifactId>
+  <version>3.5.19</version>
+</dependency>'''
+note = "Spring Boot 3 必须用这个 starter；MyBatis-Plus 不在 Spring BOM 里，版本号按中央仓库最新稳定版改。"
+note_en = "Spring Boot 3 requires this starter; MyBatis-Plus is not in the Spring BOM, so update the version to the latest stable release."
+
+[[dependency]]
+id = "spring-boot-starter-security"
+name = "Spring Security"
+name_en = "Spring Security"
+ecosystem = "maven"
+url = "https://spring.io/projects/spring-security"
+snippet = '''<dependency>
+  <groupId>org.springframework.boot</groupId>
+  <artifactId>spring-boot-starter-security</artifactId>
+</dependency>'''
+note = "加进来后所有接口默认要登录，先配好 SecurityFilterChain 再联调。"
+note_en = "All endpoints require authentication by default; configure a SecurityFilterChain first."
+
+[[dependency]]
+id = "spring-cloud-starter"
+name = "Spring Cloud"
+name_en = "Spring Cloud"
+ecosystem = "maven"
+url = "https://spring.io/projects/spring-cloud"
+snippet = '''<dependency>
+  <groupId>org.springframework.cloud</groupId>
+  <artifactId>spring-cloud-starter</artifactId>
+</dependency>'''
+note = "Spring Cloud 版本要和 Spring Boot 对应，实际项目通常用 spring-cloud-dependencies BOM 统一管理。"
+note_en = "Spring Cloud must match your Spring Boot version; real projects usually manage it with the spring-cloud-dependencies BOM."
+
+# ---------- 前端 / npm ----------
+
+[[dependency]]
+id = "react"
+name = "React"
+name_en = "React"
+ecosystem = "npm"
+url = "https://react.dev/"
+snippet = 'npm install react react-dom'
+note = "配套的构建工具用下面的 Vite。"
+note_en = "Pair it with Vite below."
+
+[[dependency]]
+id = "vite"
+name = "Vite"
+name_en = "Vite"
+ecosystem = "npm"
+url = "https://vite.dev/"
+snippet = 'npm create vite@latest'
+note = "起新项目用这个命令；已有项目安装依赖用 npm install vite。"
+note_en = "Start a new project with this command; for an existing one run npm install vite."
+
+[[dependency]]
+id = "typescript"
+name = "TypeScript"
+name_en = "TypeScript"
+ecosystem = "npm"
+url = "https://www.typescriptlang.org/"
+snippet = 'npm install --save-dev typescript'
+
+[[dependency]]
+id = "tailwindcss"
+name = "Tailwind CSS"
+name_en = "Tailwind CSS"
+ecosystem = "npm"
+url = "https://tailwindcss.com/"
+snippet = 'npm install tailwindcss @tailwindcss/vite'
+note = "4.x 起用 @tailwindcss/vite 插件，不再需要 postcss 配置。"
+note_en = "Since 4.x the @tailwindcss/vite plugin replaces the postcss setup."
+
+[[dependency]]
+id = "react-router"
+name = "React Router"
+name_en = "React Router"
+ecosystem = "npm"
+url = "https://reactrouter.com/"
+snippet = 'npm install react-router'
+
+[[dependency]]
+id = "zustand"
+name = "Zustand"
+name_en = "Zustand"
+ecosystem = "npm"
+url = "https://zustand.docs.pmnd.rs/"
+snippet = 'npm install zustand'
+
+[[dependency]]
+id = "axios"
+name = "Axios"
+name_en = "Axios"
+ecosystem = "npm"
+url = "https://axios-http.com/"
+snippet = 'npm install axios'
+
+[[dependency]]
+id = "vitest"
+name = "Vitest"
+name_en = "Vitest"
+ecosystem = "npm"
+url = "https://vitest.dev/"
+snippet = 'npm install --save-dev vitest'
+
+[[dependency]]
+id = "eslint"
+name = "ESLint"
+name_en = "ESLint"
+ecosystem = "npm"
+url = "https://eslint.org/"
+snippet = 'npm install --save-dev eslint @eslint/js typescript-eslint'
+
+# ---------- Python / uv ----------
+
+[[dependency]]
+id = "fastapi"
+name = "FastAPI"
+name_en = "FastAPI"
+ecosystem = "uv"
+url = "https://fastapi.tiangolo.com/"
+snippet = 'uv add fastapi'
+note = "跑起来还需要一个 ASGI 服务器，也就是下面的 uvicorn。"
+note_en = "Serving it needs an ASGI server: uvicorn below."
+
+[[dependency]]
+id = "uvicorn"
+name = "Uvicorn"
+name_en = "Uvicorn"
+ecosystem = "uv"
+url = "https://www.uvicorn.org/"
+snippet = 'uv add uvicorn'
+
+[[dependency]]
+id = "sqlalchemy"
+name = "SQLAlchemy"
+name_en = "SQLAlchemy"
+ecosystem = "uv"
+url = "https://www.sqlalchemy.org/"
+snippet = 'uv add sqlalchemy'
+
+[[dependency]]
+id = "pydantic"
+name = "Pydantic"
+name_en = "Pydantic"
+ecosystem = "uv"
+url = "https://docs.pydantic.dev/"
+snippet = 'uv add pydantic'
+
+[[dependency]]
+id = "pytest"
+name = "pytest"
+name_en = "pytest"
+ecosystem = "uv"
+url = "https://docs.pytest.org/"
+snippet = 'uv add --dev pytest'
+
+[[dependency]]
+id = "ruff"
+name = "Ruff"
+name_en = "Ruff"
+ecosystem = "uv"
+url = "https://docs.astral.sh/ruff/"
+snippet = 'uv add --dev ruff'
+note = "格式化和 lint 都能做，替代 black + flake8。"
+note_en = "Formatting and linting in one tool; replaces black plus flake8."
+
+[[dependency]]
+id = "numpy"
+name = "NumPy"
+name_en = "NumPy"
+ecosystem = "pip"
+url = "https://numpy.org/"
+snippet = 'pip install numpy'
+
+[[dependency]]
+id = "pandas"
+name = "pandas"
+name_en = "pandas"
+ecosystem = "pip"
+url = "https://pandas.pydata.org/"
+snippet = 'pip install pandas'
+
+[[dependency]]
+id = "torch"
+name = "PyTorch"
+name_en = "PyTorch"
+ecosystem = "pip"
+url = "https://pytorch.org/get-started/locally/"
+snippet = 'pip install torch torchvision'
+note = "Apple Silicon 上没有 CUDA，走 MPS；安装命令按官网选对应版本。"
+note_en = "No CUDA on Apple silicon; it uses MPS. Pick the matching command on the official site."
+
+[[dependency]]
+id = "transformers"
+name = "Transformers"
+name_en = "Transformers"
+ecosystem = "pip"
+url = "https://huggingface.co/docs/transformers"
+snippet = 'pip install transformers'
+
+[[dependency]]
+id = "langchain"
+name = "LangChain"
+name_en = "LangChain"
+ecosystem = "pip"
+url = "https://python.langchain.com/"
+snippet = 'pip install langchain'
+
+# ---------- Go ----------
+
+[[dependency]]
+id = "gin"
+name = "Gin"
+name_en = "Gin"
+ecosystem = "go"
+url = "https://gin-gonic.com/"
+snippet = 'go get github.com/gin-gonic/gin'
+
+[[dependency]]
+id = "gorm"
+name = "GORM"
+name_en = "GORM"
+ecosystem = "go"
+url = "https://gorm.io/"
+snippet = 'go get gorm.io/gorm'
+note = "连 MySQL 或 PostgreSQL 还要加对应的 driver 包，命令见官网。"
+note_en = "Connecting to MySQL or PostgreSQL also needs the matching driver package; see the official site."
+
+[[dependency]]
+id = "cobra"
+name = "Cobra"
+name_en = "Cobra"
+ecosystem = "go"
+url = "https://cobra.dev/"
+snippet = 'go get github.com/spf13/cobra'
+
+# ---------- PHP / Composer ----------
+
+[[dependency]]
+id = "laravel-framework"
+name = "Laravel"
+name_en = "Laravel"
+ecosystem = "composer"
+url = "https://laravel.com/docs"
+snippet = 'composer require laravel/framework'
+note = "新项目一般直接用 composer create-project laravel/laravel。"
+note_en = "New projects usually start with composer create-project laravel/laravel."
+
+[[dependency]]
+id = "guzzle"
+name = "Guzzle"
+name_en = "Guzzle"
+ecosystem = "composer"
+url = "https://docs.guzzlephp.org/"
+snippet = 'composer require guzzlehttp/guzzle'
+
+[[dependency]]
+id = "pest"
+name = "Pest"
+name_en = "Pest"
+ecosystem = "composer"
+url = "https://pestphp.com/"
+snippet = 'composer require pestphp/pest --dev'
+
+# ---------- Ruby / Bundler ----------
+
+[[dependency]]
+id = "rails"
+name = "Ruby on Rails"
+name_en = "Ruby on Rails"
+ecosystem = "bundler"
+url = "https://rubyonrails.org/"
+snippet = 'bundle add rails'
+note = "新项目用 gem install rails 后 rails new；已有项目只加依赖。"
+note_en = "New projects use gem install rails then rails new; existing ones only add the dependency."
+
+[[dependency]]
+id = "pg"
+name = "pg"
+name_en = "pg"
+ecosystem = "bundler"
+url = "https://github.com/ged/ruby-pg"
+snippet = 'bundle add pg'
+note = "Rails 连 PostgreSQL 的驱动，需要本机有 PostgreSQL 的开发库。"
+note_en = "The Rails driver for PostgreSQL; it needs PostgreSQL development headers on the machine."
+
+[[dependency]]
+id = "sidekiq"
+name = "Sidekiq"
+name_en = "Sidekiq"
+ecosystem = "bundler"
+url = "https://sidekiq.org/"
+snippet = 'bundle add sidekiq'
+note = "后台任务用，依赖 Redis；技术栈里的 Redis 装好即可直接连。"
+note_en = "Background jobs on top of Redis; the Redis from this stack is ready to connect once installed."
+
+[[dependency]]
+id = "rspec-rails"
+name = "RSpec Rails"
+name_en = "RSpec Rails"
+ecosystem = "bundler"
+url = "https://rspec.info/"
+snippet = 'bundle add rspec-rails --group development,test'
+
+[[dependency]]
+id = "rubocop"
+name = "RuboCop"
+name_en = "RuboCop"
+ecosystem = "bundler"
+url = "https://docs.rubocop.org/"
+snippet = 'bundle add rubocop --group development'

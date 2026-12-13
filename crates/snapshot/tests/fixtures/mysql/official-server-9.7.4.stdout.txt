@@ -1,0 +1,1 @@
+/usr/local/mysql/bin/mysqld  Ver 9.7.4 for macos15 on arm64 (MySQL Community Server - GPL)

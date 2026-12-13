@@ -1,0 +1,43 @@
+{
+  "productName": "EnvPilot",
+  "version": "0.1.0",
+  "identifier": "dev.envpilot.desktop",
+  "build": {
+    "beforeDevCommand": "pnpm dev",
+    "devUrl": "http://localhost:5173",
+    "beforeBuildCommand": "pnpm build",
+    "frontendDist": "../dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "EnvPilot",
+        "width": 1280,
+        "height": 820,
+        "minWidth": 960,
+        "minHeight": 640
+      }
+    ],
+    "security": {
+      "csp": null
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["dmg"],
+    "icon": [
+      "icons/32x32.png",
+      "icons/128x128.png",
+      "icons/128x128@2x.png",
+      "icons/icon.icns",
+      "icons/icon.ico"
+    ],
+    "category": "DeveloperTool",
+    "shortDescription": "AI 环境救援：检测、安装、验证、诊断、修复",
+    "longDescription": "EnvPilot 帮没有环境配置经验的学生在几分钟内拿到可用的开发环境。命令由仓库里的 manifest 展开，执行前展示计划与影响范围，失败按 journal 回滚。",
+    "macOS": {
+      "minimumSystemVersion": "10.15"
+    }
+  }
+}

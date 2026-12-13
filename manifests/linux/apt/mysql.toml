@@ -1,0 +1,37 @@
+# Debian / Ubuntu 版 MySQL：包名 mysql-server，服务名 mysql。
+# root 默认走 auth_socket，验证用 pkexec 以 root 连库执行查询。
+id = "mysql"
+name = "MySQL"
+name_en = "MySQL"
+category = "database"
+summary = "关系型数据库；装完要起服务并连上库执行查询才算可用。"
+summary_en = "A relational database; it is only usable when the service runs and a query succeeds."
+
+[detect]
+binaries = ["mysql", "mysqld"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+parse = { pattern = 'Ver (?P<version>[0-9][0-9A-Za-z.+-]*)' }
+
+[install]
+manager = "apt"
+argv = { program = "pkexec", args = ["apt-get", "install", "-y", "{formula}"] }
+
+[[install.versions]]
+version = "latest"
+formula = "mysql-server"
+service = "mysql"
+
+[install.service]
+start = { program = "pkexec", args = ["systemctl", "start", "{service}"] }
+stop = { program = "pkexec", args = ["systemctl", "stop", "{service}"] }
+
+[verify]
+[[verify.checks]]
+id = "select-one"
+argv = { program = "pkexec", args = ["mysql", "--batch", "--skip-column-names", "-e", "SELECT 1"] }
+expect = { exit_code = 0, stdout_contains = "1" }
+
+[uninstall]
+program = "pkexec"
+args = ["apt-get", "remove", "-y", "{formula}"]
