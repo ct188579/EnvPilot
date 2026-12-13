@@ -185,7 +185,9 @@ dependencies = [
  "encoding_rs",
  "libc",
  "serde",
+ "serde_json",
  "thiserror",
+ "windows-sys 0.59.0",
  "winreg",
 ]
 

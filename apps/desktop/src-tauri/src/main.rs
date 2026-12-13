@@ -358,6 +358,12 @@ fn read_runs(app: AppHandle) -> Result<Vec<runs::RunRecord>, String> {
 }
 
 fn main() {
+    // 提权助手模式：被 UAC 以管理员身份重新启动的自己，只跑一条 argv 就退出，
+    // 不建窗口、不初始化 Tauri、不读配置。
+    if envpilot_os::elevate::handle_helper_argv() {
+        return;
+    }
+
     tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .manage(ExecutionState::default())

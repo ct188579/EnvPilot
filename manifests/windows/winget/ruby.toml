@@ -1,0 +1,47 @@
+# Windows 版 Ruby：winget 包 id 是 RubyInstallerTeam.Ruby.4.0（winget-pkgs 里的版本是 4.0.10-1）。
+# 核对自两处源码，不是猜的：
+#   * winget-pkgs 的 installer 清单：Inno 安装器，`--silent` 走 `/CURRENTUSER`，默认装到 `C:\Ruby40-x64`；
+#   * rubyinstaller2 的 Inno 脚本（`ri_gui.iss`）：语言在安装页上的「Add Ruby executables to your PATH」
+#     复选框初始就是勾上的（`PathChkBox.State := cbChecked`），只有显式传 `/TASKS=NOMODPATH` 才会取消，
+#     所以静默安装会把 `C:\Ruby40-x64\bin` 写进用户 PATH。
+# 安装器自己写完 PATH 不广播 `WM_SETTINGCHANGE`；EnvPilot 每次 spawn 都重读注册表，装完的验证照样找得到，
+# 别的程序靠执行层的广播（P31）才看到。
+#
+# 两点如实说明：静默安装同时会把 .rb / .rbw 关联给 Ruby（同一个页面上的另一个默认勾选项，厂商行为）；
+# 编译带 C 扩展的 gem 需要 MSYS2 开发工具链，EnvPilot 不代装（`ridk install` 由用户自己跑）。
+id = "ruby"
+name = "Ruby"
+name_en = "Ruby"
+category = "language"
+summary = "Ruby 运行时（RubyInstaller 4.0）；装完要能执行代码并生成 JSON 才算可用。"
+summary_en = "The Ruby runtime from RubyInstaller 4.0; it is only usable when code runs and emits JSON."
+
+[detect]
+binaries = ["ruby"]
+probe = { program = "{binary}", args = ["--version"] }
+stream = "stdout"
+# `ruby 4.0.10 (...) +PRISM [x64-mingw-ucrt]`：只取到补丁号，别把平台后缀带进版本。
+parse = { pattern = 'ruby (?P<version>[0-9]+\.[0-9]+\.[0-9]+)' }
+
+[install]
+manager = "winget"
+argv = { program = "winget", args = ["install", "--id", "{formula}", "--silent", "--accept-package-agreements", "--accept-source-agreements"] }
+
+[[install.versions]]
+version = "latest"
+formula = "RubyInstallerTeam.Ruby.4.0"
+
+[verify]
+[[verify.checks]]
+id = "run-code"
+argv = { program = "ruby", args = ["-e", "puts 'ok'"] }
+expect = { exit_code = 0, stdout_contains = "ok" }
+
+[[verify.checks]]
+id = "load-json"
+argv = { program = "ruby", args = ["-e", "require 'json'; puts JSON.generate(ok: true)"] }
+expect = { exit_code = 0, stdout_contains = '"ok":true' }
+
+[uninstall]
+program = "winget"
+args = ["uninstall", "--id", "{formula}", "--silent"]

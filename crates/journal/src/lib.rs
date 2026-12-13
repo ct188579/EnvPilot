@@ -20,6 +20,9 @@ pub enum Undo {
     },
     /// 用一条 argv 命令撤销，例如 `brew uninstall`。
     Run { command: Command },
+    /// 用一条需要管理员的 argv 命令撤销，例如 Windows 上 `sc stop`。
+    /// 回滚时同样走提权助手，不能因为「是回滚」就降级成普通执行。
+    RunElevated { command: Command },
 }
 
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]

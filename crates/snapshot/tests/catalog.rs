@@ -1,8 +1,8 @@
 //! 目录拼装：manifest 的静态信息 + 快照里的安装状态。
 
-use envpilot_knowledge::{Platform, Registry};
+use envpilot_knowledge::{Manager, Platform, Registry};
 use envpilot_os::{fake::FakeOs, Command, CommandOutput};
-use envpilot_snapshot::{catalog, scan, Health};
+use envpilot_snapshot::{catalog, scan, Health, Snapshot, SystemInfo, ToolSnapshot};
 
 fn output(stdout: &str) -> CommandOutput {
     CommandOutput {
@@ -102,6 +102,78 @@ fn the_version_in_effect_is_the_formula_behind_the_resolved_binary() {
         .expect("目录里应该有 redis");
     assert_eq!(redis.active_version, None);
     assert!(!redis.removable);
+}
+
+#[test]
+fn uninstall_is_offered_for_packages_the_platform_manager_installed() {
+    fn system(os: &str) -> SystemInfo {
+        SystemInfo {
+            os: os.into(),
+            os_version: None,
+            arch: "x86_64".into(),
+            cpu: None,
+            gpu: None,
+            memory_bytes: None,
+            disk_total_bytes: None,
+            disk_free_bytes: None,
+            homebrew_prefix: None,
+        }
+    }
+
+    fn tool(id: &str, manager: &str) -> ToolSnapshot {
+        ToolSnapshot {
+            id: id.into(),
+            name: id.into(),
+            name_en: id.into(),
+            category: envpilot_knowledge::Category::Tool,
+            version: Some("1.0.0".into()),
+            resolved_path: Some(format!("/opt/{id}").into()),
+            real_path: Some(format!("/opt/{id}").into()),
+            manager: Some(manager.into()),
+            on_path: true,
+            health: Health::Ok,
+            shadowed_by: None,
+            note: None,
+            candidates: Vec::new(),
+        }
+    }
+
+    // Windows：winget 装的能卸；官方安装包装的不能由 EnvPilot 卸。
+    let windows = Registry::embedded_for(Platform::Windows, Some(Manager::Winget))
+        .expect("Windows manifest 必须能加载");
+    let snapshot = Snapshot {
+        system: system("windows"),
+        tools: vec![tool("node", "winget"), tool("python", "官方安装包")],
+    };
+    let windows_catalog = catalog(&windows, &snapshot);
+    let item = |id: &str| {
+        windows_catalog
+            .software
+            .iter()
+            .find(|item| item.id == id)
+            .expect("目录里应该有这个软件")
+    };
+    assert!(item("node").removable, "winget 装的软件应该能卸载");
+    assert!(!item("python").removable, "官方安装包装的不归 EnvPilot 卸");
+    assert!(!item("git").removable, "没装的软件没有卸载入口");
+
+    // Linux：apt / dnf 装的统一记「系统包管理器」，系统自带的不能卸。
+    let linux = Registry::embedded_for(Platform::Linux, Some(Manager::Apt))
+        .expect("Linux manifest 必须能加载");
+    let snapshot = Snapshot {
+        system: system("linux"),
+        tools: vec![tool("git", "系统包管理器"), tool("python", "系统自带")],
+    };
+    let linux_catalog = catalog(&linux, &snapshot);
+    let item = |id: &str| {
+        linux_catalog
+            .software
+            .iter()
+            .find(|item| item.id == id)
+            .expect("目录里应该有这个软件")
+    };
+    assert!(item("git").removable);
+    assert!(!item("python").removable);
 }
 
 #[test]

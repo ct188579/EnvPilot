@@ -1,5 +1,5 @@
 use std::{
-    cell::RefCell,
+    cell::{Cell, RefCell},
     collections::{BTreeMap, BTreeSet, HashMap, VecDeque},
     path::{Path, PathBuf},
     sync::{
@@ -33,6 +33,12 @@ pub struct FakeOs {
     streams: RefCell<HashMap<Command, Vec<String>>>,
     /// 这些命令一跑就按超时上报，用来回放「慢下载被判失败并回滚」。
     timeouts: RefCell<HashMap<Command, u64>>,
+    /// 「环境变了」的通知次数；Windows 上真实实现会广播 `WM_SETTINGCHANGE`。
+    env_notices: Cell<usize>,
+    /// 提权执行时预期的输出：只有登记过的命令才算「助手跑通了」。
+    elevated: RefCell<HashMap<Command, CommandOutput>>,
+    /// 走提权助手的命令，按调用顺序记下来，用来断言哪些步骤真的提权了。
+    elevated_calls: RefCell<Vec<Command>>,
 }
 
 impl FakeOs {
@@ -125,6 +131,22 @@ impl FakeOs {
     /// 按调用顺序返回跑过的所有命令。
     pub fn calls(&self) -> Vec<Command> {
         self.calls.borrow().clone()
+    }
+
+    /// 收到过几次「环境变了、通知系统重读」。
+    pub fn env_notices(&self) -> usize {
+        self.env_notices.get()
+    }
+
+    /// 这条命令走提权助手时返回它；没登记就按「提权不可用」报错。
+    pub fn on_elevated(&self, command: Command, output: CommandOutput) -> &Self {
+        self.elevated.borrow_mut().insert(command, output);
+        self
+    }
+
+    /// 按调用顺序返回走提权助手的命令。
+    pub fn elevated_calls(&self) -> Vec<Command> {
+        self.elevated_calls.borrow().clone()
     }
 }
 
@@ -247,6 +269,29 @@ impl Os for FakeOs {
             .borrow()
             .clone()
             .ok_or_else(|| OsError::InvalidCommand("假适配器没有设置临时目录".into()))
+    }
+
+    fn notify_env_changed(&self) {
+        self.env_notices.set(self.env_notices.get() + 1);
+    }
+
+    fn run_elevated(
+        &self,
+        command: &Command,
+        _timeout: Option<Duration>,
+    ) -> Result<CommandOutput, OsError> {
+        command.validate()?;
+        self.elevated_calls.borrow_mut().push(command.clone());
+        self.elevated
+            .borrow()
+            .get(command)
+            .cloned()
+            .ok_or_else(|| {
+                OsError::ElevationUnavailable(format!(
+                    "假适配器没有登记提权输出：{}",
+                    command_line(command)
+                ))
+            })
     }
 }
 

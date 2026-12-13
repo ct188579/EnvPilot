@@ -26,6 +26,9 @@ pub struct Step {
     pub undo: Option<Undo>,
     /// 执行命令前写好的文件（验证用的草稿、临时输入）。
     pub files: Vec<PreparedFile>,
+    /// 这条命令需要管理员权限：Windows 上走提权助手（UAC 弹一次），
+    /// 别的平台由 manifest 自己用 `pkexec` 表达，这里为 false。
+    pub elevated: bool,
     /// 只读验证的重试策略；服务刚启动时可能还没开始监听，命令失败后按它重试。
     /// 只对 `risk == ReadOnly` 的步骤生效，写操作永远只跑一次。
     pub retry: Option<Retry>,
@@ -217,8 +220,10 @@ impl<'a, O: Os> Executor<'a, O> {
             }
 
             // 服务刚启动时端口可能还没就绪：只读验证失败后按策略重试。
-            // 写操作永远只跑一次，避免把已经部分生效的副作用重复执行。
-            let retry = step.retry.filter(|_| step.risk == RiskLevel::ReadOnly);
+            // 写操作永远只跑一次，避免把已经部分生效的副作用重复执行；提权命令同样只跑一次。
+            let retry = step
+                .retry
+                .filter(|_| step.risk == RiskLevel::ReadOnly && !step.elevated);
             let attempts = retry.map_or(1, |policy| policy.attempts.max(1));
             let mut attempt = 1;
 
@@ -250,12 +255,17 @@ impl<'a, O: Os> Executor<'a, O> {
                             pending.drain(..start);
                         }
                     };
-                    self.os.run_cancellable_watched(
-                        &step.command,
-                        cancel,
-                        Some(STEP_TIMEOUT),
-                        &mut watch,
-                    )
+                    if step.elevated {
+                        // 提权助手跑完一次性写回输出：没有流式进度，超时同样按失败处理。
+                        self.os.run_elevated(&step.command, Some(STEP_TIMEOUT))
+                    } else {
+                        self.os.run_cancellable_watched(
+                            &step.command,
+                            cancel,
+                            Some(STEP_TIMEOUT),
+                            &mut watch,
+                        )
+                    }
                 };
                 // 命令结束后把最后一段没有换行的输出也交出去。
                 if let Some(line) = display_line(&pending) {
@@ -410,6 +420,15 @@ impl<'a, O: Os> Executor<'a, O> {
                     });
                 }
             }
+            Undo::RunElevated { command } => {
+                let output = self.os.run_elevated(command, Some(STEP_TIMEOUT))?;
+                if !output.success() {
+                    return Err(UndoError::CommandFailed {
+                        command: command_line(command),
+                        exit_code: output.exit_code,
+                    });
+                }
+            }
         }
         Ok(())
     }
@@ -509,6 +528,7 @@ mod tests {
             scope: id.to_string(),
             undo: Some(undo),
             files: Vec::new(),
+            elevated: false,
             retry: None,
         }
     }
@@ -1098,6 +1118,68 @@ mod tests {
         );
         assert!(os.calls().is_empty());
         assert!(events.is_empty());
+    }
+
+    #[test]
+    fn an_elevated_step_goes_through_the_helper_and_its_undo_does_too() {
+        let os = FakeOs::new();
+        let start = Command::new("sc", ["start", "MySQL80"]);
+        let stop = Command::new("sc", ["stop", "MySQL80"]);
+        // 起服务走提权助手；回滚也要提权，不能换成普通执行。
+        os.on_elevated(start.clone(), output(1, "启动失败\n"))
+            .on_elevated(stop.clone(), output(0, ""));
+        let mut elevated = step(
+            "start-service",
+            start.clone(),
+            RiskLevel::SystemWrite,
+            Undo::RunElevated {
+                command: stop.clone(),
+            },
+        );
+        elevated.elevated = true;
+        elevated.approval = Approval::Confirmed;
+        let mut journal = Journal::new();
+
+        let outcome = Executor::new(&os).run(&[elevated], &mut journal);
+
+        match outcome {
+            RunOutcome::Failed { step, rollback, .. } => {
+                assert_eq!(step, "start-service");
+                assert_eq!(rollback.len(), 1);
+                assert!(rollback[0].result.is_ok());
+            }
+            other => panic!("预期失败并回滚，实际 {other:?}"),
+        }
+        assert_eq!(os.elevated_calls(), vec![start, stop]);
+        // 一条普通执行都没发生：提权步骤不会悄悄降级成本用户执行。
+        assert!(os.calls().is_empty());
+    }
+
+    #[test]
+    fn a_declined_elevation_fails_the_step_with_a_readable_reason() {
+        let os = FakeOs::new();
+        let start = Command::new("sc", ["start", "MySQL80"]);
+        // 没有登记提权输出：假适配器按「提权不可用」上报，等同于用户点了「否」。
+        let mut elevated = step(
+            "start-service",
+            start,
+            RiskLevel::SystemWrite,
+            Undo::Run {
+                command: Command::new("sc", ["stop", "MySQL80"]),
+            },
+        );
+        elevated.elevated = true;
+        elevated.approval = Approval::Confirmed;
+        let mut journal = Journal::new();
+
+        let outcome = Executor::new(&os).run(&[elevated], &mut journal);
+
+        match outcome {
+            RunOutcome::Failed { reason, .. } => {
+                assert!(reason.contains("提权"), "原因要说清是提权的问题：{reason}")
+            }
+            other => panic!("预期失败，实际 {other:?}"),
+        }
     }
 
     #[test]

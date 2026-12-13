@@ -141,8 +141,8 @@ pub fn plan_context(snapshot: &Snapshot, os: &dyn Os) -> Result<PlanContext, Str
     })
 }
 
-/// 修 PATH 时要改的配置文件：zsh 写 `~/.zshrc`，bash 写 `~/.bash_profile`。
-/// 其它 shell、读不出来或没有家目录时返回 None，planner 就不会出修复计划。
+/// 修 PATH 时要改的配置文件：zsh 写 `~/.zshrc`，bash 在 macOS 写 `~/.bash_profile`、
+/// 在 Linux 写 `~/.bashrc`。其它 shell、读不出来或没有家目录时返回 None，planner 就不会出修复计划。
 fn shell_rc(os: &dyn Os) -> Option<ShellRc> {
     let shell = os.env_var("SHELL")?;
     let name = Path::new(&shell).file_name()?.to_str()?;

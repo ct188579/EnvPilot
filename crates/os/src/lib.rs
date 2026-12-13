@@ -6,6 +6,7 @@
 //! [`Os`] 抽象让检测、执行与回滚都能在假适配器上回放测试。
 
 mod command;
+pub mod elevate;
 mod error;
 mod real;
 
@@ -74,4 +75,30 @@ pub trait Os {
     fn home_dir(&self) -> Option<PathBuf>;
     /// 临时目录的根，验证步骤的草稿文件写在它下面。
     fn temp_dir(&self) -> Result<PathBuf, OsError>;
+
+    /// 以管理员身份跑一条命令。
+    ///
+    /// Windows 上走特权 helper：以 `runas` 重新启动自己，UAC 弹一次授权，
+    /// 提权倒影进程只跑这一条 argv（协议见 [`elevate`]），结果从结果文件读回。
+    /// 默认实现直接报「不支持」：Linux 的 manifest 本来就用 `pkexec` 表达提权，
+    /// macOS 的 Homebrew 不需要。
+    ///
+    /// 只有「系统态写」这类步骤会用到；提权命令不流式输出（helper 一次性写回结果），
+    /// 也不重试。
+    fn run_elevated(
+        &self,
+        command: &Command,
+        timeout: Option<Duration>,
+    ) -> Result<CommandOutput, OsError> {
+        let _ = (command, timeout);
+        Err(OsError::ElevationUnavailable(
+            "当前平台不支持提权助手；Linux 用 pkexec，macOS 不需要".into(),
+        ))
+    }
+
+    /// 环境变量改完之后通知系统重新读一遍。
+    ///
+    /// Windows 上广播 `WM_SETTINGCHANGE`：注册表 PATH 改了，已经打开的程序不会自己知道。
+    /// macOS / Linux 没有这个机制（改的是 shell 配置文件，新终端才读），默认什么都不做。
+    fn notify_env_changed(&self) {}
 }

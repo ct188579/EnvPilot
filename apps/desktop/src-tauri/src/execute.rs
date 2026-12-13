@@ -12,7 +12,7 @@ use envpilot_journal::Journal;
 use envpilot_knowledge::Registry;
 use envpilot_os::Os;
 use envpilot_planner::{plan, Goal, Plan, PlanContext};
-use envpilot_policy::Approval;
+use envpilot_policy::{Approval, RiskLevel};
 use envpilot_snapshot::Snapshot;
 use serde::{Deserialize, Serialize};
 
@@ -283,6 +283,14 @@ pub fn run_plan_with<O: Os>(
     let mut journal = Journal::new();
     let outcome = Executor::new(os).run_with(&steps, &mut journal, cancel, observe);
 
+    // 改过环境（注册表 PATH、shell 配置）就通知系统重读一遍：Windows 上广播
+    // WM_SETTINGCHANGE，别的平台是空实现。成功、失败回滚、取消回滚都走这里；
+    // 停在「等确认」时一条命令都没跑，不用通知。
+    let wrote = steps.iter().any(|step| step.risk != RiskLevel::ReadOnly);
+    if wrote && !matches!(&outcome, RunOutcome::NeedsConfirmation { .. }) {
+        os.notify_env_changed();
+    }
+
     ExecutionView {
         plan: plan_view(plan),
         outcome: outcome_view(outcome),
@@ -410,6 +418,7 @@ mod tests {
             scope: format!("{id} 的影响范围"),
             undo: Some(undo),
             files: Vec::<PreparedFile>::new(),
+            elevated: false,
             retry: None,
         }
     }
@@ -878,6 +887,21 @@ mod tests {
                 ["-Fxq", line, "/Users/student/.zshrc"]
             )]
         );
+        // 改完环境要通知系统重读：Windows 上这一步是广播 WM_SETTINGCHANGE。
+        assert_eq!(os.env_notices(), 1);
+    }
+
+    #[test]
+    fn stopping_for_confirmation_does_not_notify_the_system() {
+        let os = FakeOs::new();
+        let execution = run_plan(&os, &system_plan(), &[]);
+
+        assert!(matches!(
+            execution.outcome,
+            OutcomeView::NeedsConfirmation { .. }
+        ));
+        assert!(os.calls().is_empty());
+        assert_eq!(os.env_notices(), 0);
     }
 
     #[test]

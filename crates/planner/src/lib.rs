@@ -130,6 +130,12 @@ pub enum PlanError {
     NotInstalled(String),
     #[error("{tool} 是 {manager} 装的，不是 Homebrew 装的，EnvPilot 不卸载它")]
     NotManagedByHomebrew { tool: String, manager: String },
+    #[error("{tool} 是 {manager} 装的，不是 {expected} 装的，EnvPilot 不卸载它")]
+    NotManagedByManager {
+        tool: String,
+        expected: String,
+        manager: String,
+    },
     #[error("{tool} 现在生效的就是 {formula}，不需要切换")]
     AlreadyOnVersion { tool: String, formula: String },
     #[error("playbook 里没有 {0}")]
@@ -276,6 +282,7 @@ fn plan_install_homebrew(
                     command: placeholder::expand_command(&manifest.uninstall, &vars)?,
                 }),
                 files: Vec::new(),
+                elevated: false,
                 retry: None,
             },
             precondition,
@@ -305,6 +312,7 @@ fn plan_install_homebrew(
                     command: Command::new("brew", ["link", "--force", current]),
                 }),
                 files: Vec::new(),
+                elevated: false,
                 retry: None,
             },
             Condition::CommandSucceeds,
@@ -338,6 +346,7 @@ fn plan_install_homebrew(
                 command: Command::new("brew", ["unlink", &entry.formula]),
             }),
             files: Vec::new(),
+            elevated: false,
             retry: None,
         },
         Condition::CommandSucceeds,
@@ -368,6 +377,7 @@ fn plan_install_homebrew(
                         command: placeholder::expand_command(&service.start, &old_vars)?,
                     }),
                     files: Vec::new(),
+                    elevated: false,
                     retry: None,
                 },
                 Condition::CommandSucceeds,
@@ -393,6 +403,7 @@ fn plan_install_homebrew(
                         command: placeholder::expand_command(&service.stop, &vars)?,
                     }),
                     files: Vec::new(),
+                    elevated: false,
                     retry: None,
                 },
                 Condition::CommandSucceeds,
@@ -424,6 +435,7 @@ fn plan_install_homebrew(
                 undo: None,
                 files,
                 // 刚启动的服务可能还没开始监听：按固定间隔重试，验证标准不变。
+                elevated: false,
                 retry: started_service.then_some(Retry {
                     attempts: 20,
                     delay: Duration::from_millis(300),
@@ -484,6 +496,7 @@ fn plan_install_system(
                 command: placeholder::expand_command(&manifest.uninstall, &vars)?,
             }),
             files: Vec::new(),
+            elevated: false,
             retry: None,
         },
         Condition::Absent {
@@ -495,9 +508,12 @@ fn plan_install_system(
     );
 
     // 系统包管理器装完不会自动起服务；manifest 声明了服务名才起。
+    // winget 只给安装器本身提权，`sc` 这类服务控制命令得单独走提权助手。
+    let needs_elevation = matches!(manifest.install.manager, Manager::Winget);
     let mut started_service = false;
     if let Some(service) = &manifest.install.service {
         if let Some(name) = &entry.service {
+            let stop = placeholder::expand_command(&service.stop, &vars)?;
             chain(
                 &mut steps,
                 &mut previous,
@@ -507,11 +523,14 @@ fn plan_install_system(
                     command: placeholder::expand_command(&service.start, &vars)?,
                     risk: RiskLevel::SystemWrite,
                     approval: Approval::None,
-                    scope: format!("启动系统服务 {name}；回滚会把它停掉"),
-                    undo: Some(Undo::Run {
-                        command: placeholder::expand_command(&service.stop, &vars)?,
+                    scope: service_scope(name, needs_elevation),
+                    undo: Some(if needs_elevation {
+                        Undo::RunElevated { command: stop }
+                    } else {
+                        Undo::Run { command: stop }
                     }),
                     files: Vec::new(),
+                    elevated: needs_elevation,
                     retry: None,
                 },
                 Condition::CommandSucceeds,
@@ -543,6 +562,7 @@ fn plan_install_system(
                 undo: None,
                 files,
                 // 刚启动的服务可能还没开始监听：只读验证允许有限重试。
+                elevated: false,
                 retry: started_service.then_some(Retry {
                     attempts: 20,
                     delay: Duration::from_millis(300),
@@ -601,6 +621,19 @@ fn plan_uninstall(
         Manager::Apt | Manager::Dnf | Manager::Winget => {
             plan_uninstall_system(manifest, snapshot, context)
         }
+    }
+}
+
+/// 起服务的影响范围；需要提权时把「会弹一次系统授权」写进去。
+fn service_scope(name: &str, elevated: bool) -> String {
+    broaden_service_scope(format!("启动系统服务 {name}；回滚会把它停掉"), elevated)
+}
+
+fn broaden_service_scope(scope: String, elevated: bool) -> String {
+    if elevated {
+        format!("{scope}；会弹一次系统授权，拒绝就不执行")
+    } else {
+        scope
     }
 }
 
@@ -697,6 +730,7 @@ fn plan_uninstall_homebrew(
                         command: placeholder::expand_command(&service.start, &vars)?,
                     }),
                     files: Vec::new(),
+                    elevated: false,
                     retry: None,
                 },
                 Condition::CommandSucceeds,
@@ -727,6 +761,7 @@ fn plan_uninstall_homebrew(
                 command: placeholder::expand_command(&manifest.install.argv, &vars)?,
             }),
             files: Vec::new(),
+            elevated: false,
             retry: None,
         },
         Condition::Present {
@@ -752,12 +787,23 @@ fn plan_uninstall_system(
     context: &PlanContext,
 ) -> Result<Plan, PlanError> {
     require_program(context, &manifest.uninstall.program)?;
-    if !snapshot
+    let state = snapshot
         .tools
         .iter()
-        .any(|item| item.id == manifest.id && item.health != Health::Absent)
-    {
-        return Err(PlanError::NotInstalled(manifest.id.clone()));
+        .find(|item| item.id == manifest.id && item.health != Health::Absent)
+        .ok_or_else(|| PlanError::NotInstalled(manifest.id.clone()))?;
+    // 只卸这个包管理器自己装的：winget 清单里的 node 可能是 nvm 装的，
+    // apt 清单里的 python 可能是自己编译的，这时那条卸载命令删不到它、还可能删错东西。
+    let expected = manifest.install.manager.snapshot_label();
+    if state.manager.as_deref() != Some(expected) {
+        return Err(PlanError::NotManagedByManager {
+            tool: manifest.id.clone(),
+            expected: expected.to_string(),
+            manager: state
+                .manager
+                .clone()
+                .unwrap_or_else(|| "未知来源".to_string()),
+        });
     }
 
     let entry = manifest
@@ -772,8 +818,11 @@ fn plan_uninstall_system(
     let mut previous: Option<String> = None;
 
     // 先停服务再删包：服务退出后再卸载，避免留下跑着的孤儿进程。
+    // winget 的 service 步和安装时一样要单独提权。
+    let needs_elevation = matches!(manifest.install.manager, Manager::Winget);
     if let Some(service) = &manifest.install.service {
         if let Some(name) = &entry.service {
+            let start = placeholder::expand_command(&service.start, &vars)?;
             chain(
                 &mut steps,
                 &mut previous,
@@ -783,11 +832,14 @@ fn plan_uninstall_system(
                     command: placeholder::expand_command(&service.stop, &vars)?,
                     risk: RiskLevel::SystemWrite,
                     approval: Approval::None,
-                    scope: format!("停掉系统服务 {name}"),
-                    undo: Some(Undo::Run {
-                        command: placeholder::expand_command(&service.start, &vars)?,
+                    scope: broaden_service_scope(format!("停掉系统服务 {name}"), needs_elevation),
+                    undo: Some(if needs_elevation {
+                        Undo::RunElevated { command: start }
+                    } else {
+                        Undo::Run { command: start }
                     }),
                     files: Vec::new(),
+                    elevated: needs_elevation,
                     retry: None,
                 },
                 Condition::CommandSucceeds,
@@ -810,6 +862,7 @@ fn plan_uninstall_system(
                 command: placeholder::expand_command(&manifest.install.argv, &vars)?,
             }),
             files: Vec::new(),
+            elevated: false,
             retry: None,
         },
         Condition::Present {
@@ -940,6 +993,7 @@ fn path_steps(
                 path: rc.path.clone(),
                 contents,
             }],
+            elevated: false,
             retry: None,
         },
         depends_on: Vec::new(),
@@ -1028,9 +1082,10 @@ fn windows_path_steps(
             ),
             risk: RiskLevel::UserWrite,
             approval: Approval::None,
-            scope: "改写 HKCU\\Environment 里的 Path（在开头加一行）；回滚写回原值。EnvPilot 自己立即生效，其它已经打开的程序要重启才看得到。".to_string(),
+            scope: "改写 HKCU\\Environment 里的 Path（在开头加一行）；回滚写回原值。EnvPilot 自己立即生效；执行完会广播一次环境变更，收到通知的程序重新读取 PATH，没响应的仍要重启。".to_string(),
             undo: Some(undo),
             files: Vec::new(),
+            elevated: false,
             retry: None,
         },
         Condition::Present {
@@ -1063,6 +1118,7 @@ fn windows_path_steps(
             scope: "只读：读 HKCU\\Environment 里的 Path".to_string(),
             undo: None,
             files: Vec::new(),
+            elevated: false,
             retry: None,
         },
         Condition::CommandSucceeds,
@@ -1924,7 +1980,7 @@ mod tests {
             })
         );
         assert!(
-            write.scope.contains("其它已经打开的程序要重启"),
+            write.scope.contains("广播一次环境变更"),
             "{}",
             write.scope
         );
@@ -2110,6 +2166,90 @@ mod tests {
         assert!(verify.files[0].contents.contains("fn main()"));
     }
 
+    #[test]
+    fn a_winget_service_step_is_elevated_and_its_undo_too() {
+        // 仓库里还没有 Windows 的数据库清单（安装器参数与服务名没核实），
+        // 这条用例用一份手写的 manifest 把「服务步必须提权」钉住。
+        use envpilot_knowledge::manifest::{
+            Check, Detect, Expect, Install, Parse, Service, Stream, Verify,
+        };
+
+        let manifest = Manifest {
+            id: "mysql".into(),
+            name: "MySQL".into(),
+            name_en: "MySQL".into(),
+            category: envpilot_knowledge::Category::Database,
+            summary: "手写用例".into(),
+            summary_en: "hand-written case".into(),
+            detect: Detect {
+                binaries: vec!["mysql".into()],
+                search_dirs: Vec::new(),
+                probe: Command::new("{binary}", ["--version"]),
+                stream: Stream::Stdout,
+                parse: Parse {
+                    pattern: r"mysql  Ver (?P<version>[0-9.]+)".into(),
+                    group: "version".into(),
+                },
+            },
+            install: Install {
+                manager: Manager::Winget,
+                argv: Command::new(
+                    "winget",
+                    ["install", "--id", "{formula}", "--silent"],
+                ),
+                versions: vec![InstallVersion {
+                    version: "latest".into(),
+                    formula: "Oracle.MySQL".into(),
+                    keg_only: false,
+                    bin_dir: None,
+                    service: Some("MySQL80".into()),
+                    binaries: Vec::new(),
+                    env: Vec::new(),
+                }],
+                service: Some(Service {
+                    start: Command::new("sc", ["start", "{service}"]),
+                    stop: Command::new("sc", ["stop", "{service}"]),
+                }),
+            },
+            verify: Verify {
+                checks: vec![Check {
+                    id: "select-one".into(),
+                    argv: Command::new("mysql", ["-e", "SELECT 1"]),
+                    files: Vec::new(),
+                    expect: Expect {
+                        exit_code: Some(0),
+                        stdout_contains: Some("1".into()),
+                        stdout_regex: None,
+                    },
+                }],
+            },
+            uninstall: Command::new("winget", ["uninstall", "--id", "{formula}", "--silent"]),
+        };
+
+        let install_plan = plan_install_system(&manifest, None, &absent(), &context()).unwrap();
+
+        assert_eq!(
+            ids(&install_plan),
+            ["install-mysql", "start-service", "verify-select-one"]
+        );
+        // winget 自己给安装器提权；`sc` 不会，所以只有服务步走提权助手。
+        assert!(!install_plan.steps[0].step.elevated);
+        let start = &install_plan.steps[1].step;
+        assert!(start.elevated);
+        assert_eq!(start.command, Command::new("sc", ["start", "MySQL80"]));
+        assert_eq!(
+            start.undo,
+            Some(Undo::RunElevated {
+                command: Command::new("sc", ["stop", "MySQL80"])
+            })
+        );
+        assert!(
+            start.scope.contains("系统授权"),
+            "影响范围要说清会弹授权：{}",
+            start.scope
+        );
+    }
+
     fn linux_registry() -> Registry {
         Registry::load_for(
             &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../manifests"),
@@ -2267,7 +2407,7 @@ mod tests {
             version: Some("2.47.0".into()),
             resolved_path: Some(r"C:\Program Files\Git\cmd\git.exe".into()),
             real_path: Some(r"C:\Program Files\Git\cmd\git.exe".into()),
-            manager: Some("官方安装包".into()),
+            manager: Some("winget".into()),
             on_path: true,
             health: Health::Ok,
             shadowed_by: None,
@@ -2287,6 +2427,49 @@ mod tests {
             Command::new("winget", ["uninstall", "--id", "Git.Git", "--silent"])
         );
         assert_eq!(uninstall.steps[0].step.risk, RiskLevel::Destructive);
+    }
+
+    #[test]
+    fn a_tool_installed_by_another_manager_is_not_uninstalled() {
+        // winget 清单里的 node，实际是 nvm 装的：winget uninstall 删不到它。
+        let registry = Registry::load_for_manager(
+            &Path::new(env!("CARGO_MANIFEST_DIR")).join("../../manifests"),
+            Platform::Windows,
+            Some(Manager::Winget),
+        )
+        .expect("Windows manifest 必须能加载");
+        let node = ToolSnapshot {
+            id: "node".into(),
+            name: "Node.js".into(),
+            name_en: "Node.js".into(),
+            category: Category::Language,
+            version: Some("22.9.0".into()),
+            resolved_path: Some(r"C:\Users\me\AppData\Roaming\nvm\node.exe".into()),
+            real_path: Some(r"C:\Users\me\AppData\Roaming\nvm\node.exe".into()),
+            manager: Some("nvm".into()),
+            on_path: true,
+            health: Health::Ok,
+            shadowed_by: None,
+            note: None,
+            candidates: Vec::new(),
+        };
+
+        assert_eq!(
+            plan(
+                &Goal::Uninstall {
+                    tool: "node".into()
+                },
+                &registry,
+                &playbooks(),
+                &machine(vec![node]),
+                &context(),
+            ),
+            Err(PlanError::NotManagedByManager {
+                tool: "node".into(),
+                expected: "winget".into(),
+                manager: "nvm".into(),
+            })
+        );
     }
 
     #[test]

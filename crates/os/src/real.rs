@@ -249,8 +249,53 @@ impl Os for RealOs {
         found
     }
 
-    fn is_executable(&self, path: &Path) -> bool {
-        let Ok(meta) = std::fs::metadata(path) else {
+    /// Windows 上以管理员身份跑一条命令：把绝对路径写进请求文件，
+    /// 用 `runas` 重新启动自己（`--elevated-run`），再读回结果文件。
+    /// 其它平台没有这条链路（Linux 的 manifest 用 `pkexec`，macOS 不需要）。
+    fn run_elevated(
+        &self,
+        command: &Command,
+        timeout: Option<Duration>,
+    ) -> Result<CommandOutput, OsError> {
+        #[cfg(not(windows))]
+        {
+            let _ = (command, timeout);
+            Err(OsError::ElevationUnavailable(
+                "当前平台不支持提权助手；Linux 用 pkexec，macOS 不需要".into(),
+            ))
+        }
+        #[cfg(windows)]
+        {
+            use crate::elevate;
+            // 提权进程的 PATH 与当前进程不同，先把程序名解析成绝对路径再交出去。
+            let program = self.which(&command.program).into_iter().next().ok_or_else(|| {
+                OsError::ElevationUnavailable(format!(
+                    "找不到 {}，没法交给提权助手",
+                    command.program
+                ))
+            })?;
+            let absolute = Command::new(program.display().to_string(), command.args.clone());
+            let request = elevate::ElevationRequest::new(&absolute)?;
+            let request_path = elevate::request_path(&std::env::temp_dir(), next_sequence());
+            let result_path = elevate::result_path(&request_path);
+            elevate::write_request(&request, &request_path)?;
+
+            let launched = windows_shell::execute_elevated(&request_path, timeout);
+            let _ = std::fs::remove_file(&request_path);
+            let exit_code = launched?;
+
+            let outcome = elevate::read_result(&result_path);
+            let _ = std::fs::remove_file(&result_path);
+            match outcome {
+                Ok(result) => Ok(result.into_output()),
+                Err(error) => Err(OsError::ElevationFailed(format!(
+                    "提权助手退出码 {exit_code}，没有留下结果：{error}"
+                ))),
+            }
+        }
+    }
+
+    fn is_executable(&self, path: &Path) -> bool {        let Ok(meta) = std::fs::metadata(path) else {
             return false;
         };
         if !meta.is_file() {
@@ -322,6 +367,11 @@ impl Os for RealOs {
 
     fn temp_dir(&self) -> Result<PathBuf, OsError> {
         Ok(std::env::temp_dir())
+    }
+
+    fn notify_env_changed(&self) {
+        #[cfg(windows)]
+        windows_env::broadcast_setting_change();
     }
 }
 
@@ -485,11 +535,151 @@ fn expand_percent_vars(input: &str, lookup: impl Fn(&str) -> Option<String>) -> 
     out
 }
 
+/// 提权请求文件的序号：同一进程里多次提权不能互相覆盖。
+#[cfg(windows)]
+fn next_sequence() -> u64 {
+    static COUNTER: AtomicU64 = AtomicU64::new(0);
+    COUNTER.fetch_add(1, Ordering::Relaxed)
+}
+
+/// 以管理员身份启动自己，并等它结束。
+///
+/// `ShellExecuteExW` + `runas` 是 Windows 上不常驻管理员权限的提权方式：
+/// 系统弹一次 UAC，用户点「是」才拿到管理员令牌；点「否」时系统返回 `ERROR_CANCELLED`。
+/// 提权进程只跑请求文件里的那一条 argv，跑完把结果写回文件就退出。
+#[cfg(windows)]
+mod windows_shell {
+    use std::{
+        path::Path,
+        time::{Duration, Instant},
+    };
+
+    use windows_sys::Win32::Foundation::{CloseHandle, GetLastError, ERROR_CANCELLED};
+    use windows_sys::Win32::System::Threading::{
+        GetExitCodeProcess, TerminateProcess, WaitForSingleObject,
+    };
+    use windows_sys::Win32::UI::Shell::{
+        ShellExecuteExW, SEE_MASK_NOCLOSEPROCESS, SHELLEXECUTEINFOW,
+    };
+    use windows_sys::Win32::UI::WindowsAndMessaging::SW_HIDE;
+
+    use crate::{elevate::HELPER_FLAG, OsError};
+
+    /// 等待提权的分片长度：UAC 授权可能要用户点一会儿，但超时仍要判失败。
+    const SLICE: Duration = Duration::from_millis(100);
+    /// `WaitForSingleObject` 的 WAIT_OBJECT_0 / WAIT_TIMEOUT。
+    const WAIT_OBJECT_0: u32 = 0;
+    const WAIT_TIMEOUT: u32 = 258;
+
+    pub fn execute_elevated(
+        request: &Path,
+        timeout: Option<Duration>,
+    ) -> Result<u32, OsError> {
+        let exe = std::env::current_exe().map_err(|error| {
+            OsError::ElevationUnavailable(format!("拿不到当前可执行文件路径：{error}"))
+        })?;
+        // 请求路径可能带空格：参数整体加引号，由系统按命令行规则还原成两个参数。
+        let params = format!("{HELPER_FLAG} \"{}\"", request.display());
+        let verb = wide("runas");
+        let file = wide(&exe.to_string_lossy());
+        let parameters = wide(&params);
+
+        // SAFETY: 结构体按 0 初始化后只填我们自己的字段，字符串缓冲区活得比调用久。
+        let mut info: SHELLEXECUTEINFOW = unsafe { std::mem::zeroed() };
+        info.cbSize = std::mem::size_of::<SHELLEXECUTEINFOW>() as u32;
+        info.fMask = SEE_MASK_NOCLOSEPROCESS;
+        info.lpVerb = verb.as_ptr();
+        info.lpFile = file.as_ptr();
+        info.lpParameters = parameters.as_ptr();
+        info.nShow = SW_HIDE;
+
+        // SAFETY: info 的所有指针都指向上面活着的缓冲区。
+        if unsafe { ShellExecuteExW(&mut info) } == 0 {
+            let code = unsafe { GetLastError() };
+            return Err(if code == ERROR_CANCELLED {
+                OsError::ElevationCancelled
+            } else {
+                OsError::ElevationFailed(format!("系统没有启动提权助手（错误码 {code}）"))
+            });
+        }
+
+        let deadline = timeout.map(|limit| Instant::now() + limit);
+        loop {
+            // SAFETY: 句柄来自上面成功的 ShellExecuteExW。
+            let waited = unsafe { WaitForSingleObject(info.hProcess, SLICE.as_millis() as u32) };
+            if waited == WAIT_OBJECT_0 {
+                break;
+            }
+            if waited != WAIT_TIMEOUT {
+                // SAFETY: 同一个句柄，只关一次。
+                unsafe {
+                    let _ = CloseHandle(info.hProcess);
+                }
+                return Err(OsError::ElevationFailed(format!(
+                    "等待提权助手失败（结果码 {waited}）"
+                )));
+            }
+            if deadline.is_some_and(|at| Instant::now() >= at) {
+                // SAFETY: 超时后结束提权进程；句柄随后关闭。
+                unsafe {
+                    let _ = TerminateProcess(info.hProcess, 1);
+                    let _ = CloseHandle(info.hProcess);
+                }
+                return Err(OsError::Timeout {
+                    program: exe.display().to_string(),
+                    seconds: timeout.map_or(0, |limit| limit.as_secs()),
+                });
+            }
+        }
+
+        let mut code: u32 = 0;
+        // SAFETY: 进程已结束，句柄仍然有效，取退出码后关闭。
+        let got = unsafe { GetExitCodeProcess(info.hProcess, &mut code) };
+        // SAFETY: 同一个句柄，只关一次。
+        unsafe {
+            let _ = CloseHandle(info.hProcess);
+        }
+        if got == 0 {
+            return Err(OsError::ElevationFailed("读不到提权助手的退出码".into()));
+        }
+        Ok(code)
+    }
+
+    fn wide(value: &str) -> Vec<u16> {
+        value.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+}
+
 /// 只读 Windows 注册表：安装器把新目录写进用户 / 系统 PATH，已运行的进程要重读才知道。
 #[cfg(windows)]
 mod windows_env {
     use winreg::enums::{HKEY_CURRENT_USER, HKEY_LOCAL_MACHINE};
     use winreg::RegKey;
+
+    /// 广播 `WM_SETTINGCHANGE`：已经打开的程序收到后才会重新读环境变量。
+    ///
+    /// 只影响「别的程序什么时候看到新 PATH」，EnvPilot 自己每次 spawn 都重读注册表。
+    /// 用 `SMTO_ABORTIFHUNG` + 1 秒上限：有程序卡住时不能把 EnvPilot 一起挂起。
+    pub fn broadcast_setting_change() {
+        use windows_sys::Win32::UI::WindowsAndMessaging::{
+            SendMessageTimeoutW, HWND_BROADCAST, SMTO_ABORTIFHUNG, WM_SETTINGCHANGE,
+        };
+
+        let param: Vec<u16> = "Environment\0".encode_utf16().collect();
+        let mut result = 0usize;
+        // SAFETY: 参数都是本进程内的有效指针 / 常量；超时上限保证不会无限等待。
+        unsafe {
+            SendMessageTimeoutW(
+                HWND_BROADCAST,
+                WM_SETTINGCHANGE,
+                0,
+                param.as_ptr() as isize,
+                SMTO_ABORTIFHUNG,
+                1000,
+                &mut result,
+            );
+        }
+    }
 
     pub fn registry_path() -> Option<String> {
         let user = RegKey::predef(HKEY_CURRENT_USER)

@@ -71,6 +71,18 @@ function byName<T extends { name: string }>(list: T[]) {
   )
 }
 
+/** 技术栈只写 manifest id，清单按平台分发：本平台没有的软件在这里单独列出来。 */
+function splitStack(stack: Stack, software: CatalogItem[]) {
+  const items = stack.tools
+    .map((id) => software.find((item) => item.id === id))
+    .filter((item): item is CatalogItem => Boolean(item))
+  return {
+    items: byName(items),
+    unsupported: stack.tools.filter((id) => !software.some((item) => item.id === id)),
+    missing: items.filter((item) => item.health === 'absent'),
+  }
+}
+
 function installedLabel(
   item: CatalogItem,
   t: (text: string, vars?: Record<string, string | number>) => string,
@@ -103,12 +115,7 @@ function StackCard({
   const { t, locale } = useI18n()
   const name = localized(locale, stack.name, stack.nameEn)
   const description = localized(locale, stack.description, stack.descriptionEn)
-  const items = byName(
-    stack.tools
-      .map((id) => software.find((item) => item.id === id))
-      .filter((item): item is CatalogItem => Boolean(item)),
-  )
-  const missing = items.filter((item) => item.health === 'absent')
+  const { items, unsupported, missing } = splitStack(stack, software)
 
   return (
     <Card className="flex flex-col gap-4 p-5">
@@ -117,9 +124,20 @@ function StackCard({
           <h3 className="text-title-3-semibold text-text-primary">{name}</h3>
           <p className="text-body-regular text-text-tertiary">{description}</p>
         </div>
-        <Chip color={missing.length === 0 ? 'lime' : 'yellow'} variant="subtle">
-          {missing.length === 0 ? t('已就绪') : t('缺 {n} 个', { n: missing.length })}
-        </Chip>
+        {/* 缺的能装，本平台没有的装不了：两种都要说出来，不能报「已就绪」。 */}
+        {missing.length > 0 ? (
+          <Chip color="yellow" variant="subtle">
+            {t('缺 {n} 个', { n: missing.length })}
+          </Chip>
+        ) : unsupported.length > 0 ? (
+          <Chip color="neutral" variant="subtle">
+            {t('本平台没有 {n} 项', { n: unsupported.length })}
+          </Chip>
+        ) : (
+          <Chip color="lime" variant="subtle">
+            {t('已就绪')}
+          </Chip>
+        )}
       </div>
 
       <ul className="flex flex-col gap-2">
@@ -136,6 +154,15 @@ function StackCard({
             </span>
           </li>
         ))}
+        {unsupported.map((id) => (
+          <li
+            key={id}
+            className="noir-tile flex items-center justify-between gap-3 rounded-xl px-3 py-2"
+          >
+            <span className="text-body-medium text-text-tertiary">{id}</span>
+            <span className="text-caption-1-regular text-text-tertiary">{t('本平台没有')}</span>
+          </li>
+        ))}
       </ul>
 
       <Hint>{t('技术栈只决定装哪些软件；每一步仍然单独确认，随时可以回滚。')}</Hint>
@@ -143,10 +170,16 @@ function StackCard({
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-0.5">
           <span className="text-caption-1-regular text-text-tertiary">
-            {t('{ready}/{total} 已就绪', {
-              ready: items.length - missing.length,
-              total: items.length,
-            })}
+            {unsupported.length > 0
+              ? t('{ready}/{total} 已就绪 · 本平台没有 {n} 项', {
+                  ready: items.length - missing.length,
+                  total: items.length,
+                  n: unsupported.length,
+                })
+              : t('{ready}/{total} 已就绪', {
+                  ready: items.length - missing.length,
+                  total: items.length,
+                })}
           </span>
           <span className="text-caption-1-regular text-text-tertiary">
             {t('外加 {n} 个项目依赖', { n: stack.dependencies.length })}
@@ -176,7 +209,11 @@ function StackCard({
               )
             }
           >
-            {missing.length === 0 ? t('全部就绪') : t('补齐缺失')}
+            {missing.length === 0
+              ? unsupported.length === 0
+                ? t('全部就绪')
+                : t('没有可装的软件')
+              : t('补齐缺失')}
           </Button>
         </div>
       </div>
@@ -200,12 +237,7 @@ function StackDetail({
 }) {
   const { t, locale } = useI18n()
   const [copied, setCopied] = useState<string | null>(null)
-  const items = byName(
-    stack.tools
-      .map((id) => software.find((item) => item.id === id))
-      .filter((item): item is CatalogItem => Boolean(item)),
-  )
-  const missing = items.filter((item) => item.health === 'absent')
+  const { items, unsupported, missing } = splitStack(stack, software)
   const linked = stack.dependencies
     .map((id) => dependencies.find((item) => item.id === id))
     .filter((item): item is Dependency => Boolean(item))
@@ -232,10 +264,16 @@ function StackDetail({
             {t('EnvPilot 要装的软件')}
           </h4>
           <span className="text-caption-1-regular text-text-tertiary">
-            {t('{ready}/{total} 已就绪', {
-              ready: items.length - missing.length,
-              total: items.length,
-            })}
+            {unsupported.length > 0
+              ? t('{ready}/{total} 已就绪 · 本平台没有 {n} 项', {
+                  ready: items.length - missing.length,
+                  total: items.length,
+                  n: unsupported.length,
+                })
+              : t('{ready}/{total} 已就绪', {
+                  ready: items.length - missing.length,
+                  total: items.length,
+                })}
           </span>
         </div>
 
@@ -251,6 +289,15 @@ function StackDetail({
               <span className="text-caption-1-regular text-text-tertiary">
                 {installedLabel(item, t)}
               </span>
+            </li>
+          ))}
+          {unsupported.map((id) => (
+            <li
+              key={id}
+              className="noir-tile flex items-center justify-between gap-3 rounded-xl px-3 py-2"
+            >
+              <span className="text-body-medium text-text-tertiary">{id}</span>
+              <span className="text-caption-1-regular text-text-tertiary">{t('本平台没有')}</span>
             </li>
           ))}
         </ul>
@@ -272,7 +319,11 @@ function StackDetail({
               )
             }
           >
-            {missing.length === 0 ? t('全部就绪') : t('补齐缺失')}
+            {missing.length === 0
+              ? unsupported.length === 0
+                ? t('全部就绪')
+                : t('没有可装的软件')
+              : t('补齐缺失')}
           </Button>
         </div>
       </section>
@@ -751,7 +802,7 @@ export function MarketplacePage() {
 
       <p className="text-caption-1-regular text-text-tertiary">
         {t(
-          '安装前先出计划，确认影响范围后才执行，失败按 journal 逆序回滚。切版本只摘掉旧版本的链接，不会卸载它，验证通过后仍然可以切回去。卸载只针对 Homebrew 装的软件，卸载是破坏性步骤，回滚只会重新安装，不恢复数据目录。',
+          '安装前先出计划，确认影响范围后才执行，失败按 journal 逆序回滚。切版本只摘掉旧版本的链接，不会卸载它，验证通过后仍然可以切回去。只有包管理器装的软件才提供卸载（Homebrew / APT / DNF / winget）；系统自带、官方安装包、nvm 装的不由 EnvPilot 卸。卸载是破坏性步骤，回滚只会重新安装，不恢复数据目录。',
         )}
       </p>
 

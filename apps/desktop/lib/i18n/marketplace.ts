@@ -6,8 +6,8 @@ export const en: Record<string, string> = {
   '没有匹配的内容': 'Nothing matches',
   '这一页没有匹配的内容，其他标签页还有 {n} 条。':
     'Nothing matches on this tab; {n} more on other tabs.',
-  '安装前先出计划，确认影响范围后才执行，失败按 journal 逆序回滚。切版本只摘掉旧版本的链接，不会卸载它，验证通过后仍然可以切回去。卸载只针对 Homebrew 装的软件，卸载是破坏性步骤，回滚只会重新安装，不恢复数据目录。':
-    'A plan comes first: nothing runs until you confirm the impact, and failures roll back in reverse journal order. Switching versions only removes the old version link instead of uninstalling it, so you can switch back once verification passes. Uninstalling only applies to software installed with Homebrew; it is destructive, and rollback only reinstalls without restoring data directories.',
+  '安装前先出计划，确认影响范围后才执行，失败按 journal 逆序回滚。切版本只摘掉旧版本的链接，不会卸载它，验证通过后仍然可以切回去。只有包管理器装的软件才提供卸载（Homebrew / APT / DNF / winget）；系统自带、官方安装包、nvm 装的不由 EnvPilot 卸。卸载是破坏性步骤，回滚只会重新安装，不恢复数据目录。':
+    'A plan comes first: nothing runs until you confirm the impact, and failures roll back in reverse journal order. Switching versions only removes the old version link instead of uninstalling it, so you can switch back once verification passes. Uninstalling is offered only for software a package manager installed (Homebrew, APT, DNF, winget); system-provided, vendor-installer, and nvm installs are left alone. Uninstalling is destructive, and rollback only reinstalls without restoring data directories.',
 
   '技术栈': 'Stacks',
   '一套常见组合，缺的软件一次补齐。':
@@ -29,8 +29,13 @@ export const en: Record<string, string> = {
   '已装，版本未知': 'Installed, version unknown',
   '已就绪': 'Ready',
   '缺 {n} 个': '{n} missing',
+  '本平台没有': 'Not on this platform',
+  '本平台没有 {n} 项': '{n} not on this platform',
   '{ready}/{total} 已就绪': '{ready}/{total} ready',
+  '{ready}/{total} 已就绪 · 本平台没有 {n} 项':
+    '{ready}/{total} ready · {n} not on this platform',
   '全部就绪': 'All ready',
+  '没有可装的软件': 'Nothing to install here',
   '补齐缺失': 'Install missing',
   '技术栈只决定装哪些软件；每一步仍然单独确认，随时可以回滚。':
     'A stack only decides which apps to install; every step is still confirmed separately and can be rolled back at any time.',

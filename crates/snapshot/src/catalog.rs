@@ -2,7 +2,7 @@
 //!
 //! 前端不持有任何软件数据；技术栈与 AI 工具目录同样来自仓库里人工维护的文件。
 
-use envpilot_knowledge::{homebrew_formula, AiTool, Category, Dependency, Registry, Stack};
+use envpilot_knowledge::{homebrew_formula, AiTool, Category, Dependency, Manager, Registry, Stack};
 use serde::Serialize;
 
 use crate::model::{Health, Snapshot};
@@ -26,8 +26,9 @@ pub struct CatalogItem {
     /// manifest 里现在生效的版本：PATH 上解析到的真实文件就来自它的 formula。
     /// 装了但不在 PATH、或者不是 Homebrew 装的，都为 None。
     pub active_version: Option<String>,
-    /// 能不能卸载：解析到的真实文件落在 Homebrew 前缀里某个 formula 下才为 true；
-    /// 系统自带或官方安装包装的不卸载。
+    /// 能不能卸载：Homebrew 要看真实文件落在哪个 formula 下；
+    /// apt / dnf / winget 只要这份二进制确实是它装的（来源标签对得上）。
+    /// 系统自带、官方安装包、nvm 装的不由 EnvPilot 卸。
     pub removable: bool,
     /// 能不能切版本：只有 Homebrew 保留多版本；apt / dnf / winget 只有一个生效版本。
     pub switchable: bool,
@@ -66,6 +67,13 @@ pub fn catalog(registry: &Registry, snapshot: &Snapshot) -> Catalog {
                         .find(|entry| entry.formula == formula)
                 })
                 .map(|entry| entry.version.clone());
+            let removable = match manifest.install.manager {
+                Manager::Homebrew => formula.is_some(),
+                manager => tool.is_some_and(|tool| {
+                    tool.health != Health::Absent
+                        && tool.manager.as_deref() == Some(manager.snapshot_label())
+                }),
+            };
             CatalogItem {
                 id: manifest.id.clone(),
                 name: manifest.name.clone(),
@@ -83,7 +91,7 @@ pub fn catalog(registry: &Registry, snapshot: &Snapshot) -> Catalog {
                 installed_version: tool.and_then(|tool| tool.version.clone()),
                 installed_manager: tool.and_then(|tool| tool.manager.clone()),
                 active_version,
-                removable: formula.is_some(),
+                removable,
                 switchable: manifest.install.manager.can_switch_versions(),
                 health: tool.map_or(Health::Absent, |tool| tool.health),
             }
