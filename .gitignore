@@ -1,6 +1,49 @@
+# 构建产物：Cargo / pnpm / Vite / Tauri
 target/
 node_modules/
 dist/
-.DS_Store
-# 本地 agent / 工具留下的记忆与缓存，不进仓库
+dist-ssr/
+.vite/
+*.tsbuildinfo
+*.pdb
+*.rs.bk
+coverage/
+.pnpm-store/
+
+# Tauri 在构建时生成的 schema（给 capabilities 做 IDE 补全用，每次构建重写）
+apps/desktop/src-tauri/gen/schemas/
+
+# 日志
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# 本地配置与密钥：API key 存系统钥匙串，仓库里不该出现任何 key
+**/.env
+**/.env.*
+!**/.env.example
+*.local
+
+# 系统文件
+**/.DS_Store
+**/._*
+**/Thumbs.db
+**/desktop.ini
+.Spotlight-V100
+.Trashes
+
+# 编辑器：只留共享配置，个人状态不进仓库
+**/.vscode/*
+!**/.vscode/extensions.json
+**/.idea/
+**/*.swp
+**/*.swo
+*~
+# .cursor 只保留项目规则（apps/desktop/.cursor/rules），其余是个人状态
+**/.cursor/*
+!**/.cursor/rules/
+
+# 本地 agent / 工具留下的记忆与缓存
 .workbuddy/
