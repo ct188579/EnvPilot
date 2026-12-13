@@ -199,7 +199,11 @@ mod tests {
 
     #[test]
     fn a_request_carries_only_argv_and_requires_an_absolute_program() {
-        let absolute = Command::new("/bin/echo", ["ok"]);
+        // 用当前可执行文件当「绝对路径」样本：它在任何平台上都是绝对路径。
+        let absolute = Command::new(
+            std::env::current_exe().expect("测试进程有自己的路径").display().to_string(),
+            ["ok"],
+        );
         let request = ElevationRequest::new(&absolute).unwrap();
         assert_eq!(request.command(), absolute);
 
@@ -226,6 +230,8 @@ mod tests {
         );
     }
 
+    // 真的去 spawn 一个程序：只在 unix 上跑，Windows 的 spawn 走 `RealOs` 自己那条路。
+    #[cfg(unix)]
     #[test]
     fn a_request_round_trips_through_the_helper() {
         let dir = temp_dir("round-trip");
@@ -248,6 +254,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_shell_program_is_refused_before_spawning() {
         let dir = temp_dir("failing");

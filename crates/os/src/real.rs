@@ -848,6 +848,9 @@ fn parse_login_output(output: &str) -> LoginShell {
 mod tests {
     use super::*;
 
+    // 这些用例要真的跑 `/bin/echo`、`/bin/sleep`：只在 unix 上跑，
+    // Windows 的执行路径靠 `which_candidates` / 注册表那些纯函数用例覆盖。
+    #[cfg(unix)]
     #[test]
     fn runs_argv_without_a_shell() {
         let output = RealOs
@@ -858,6 +861,7 @@ mod tests {
         assert_eq!(output.stdout, "a b $HOME\n");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_cancelled_command_is_killed_and_has_no_exit_code() {
         let token = std::sync::Arc::new(AtomicBool::new(false));
@@ -877,6 +881,7 @@ mod tests {
         assert!(started.elapsed() < Duration::from_secs(3));
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_cancellable_command_returns_its_output_when_not_cancelled() {
         let output = RealOs
@@ -889,6 +894,7 @@ mod tests {
         assert_eq!(output.stdout, "done\n");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_watched_command_streams_its_output() {
         let mut chunks = String::new();
@@ -905,6 +911,7 @@ mod tests {
         assert!(chunks.contains("流式输出"), "观察者应该收到输出：{chunks:?}");
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_command_that_outlives_its_timeout_is_killed_and_reported() {
         let started = Instant::now();
@@ -930,6 +937,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn a_command_that_finishes_within_its_timeout_is_unaffected() {
         let output = RealOs
@@ -979,8 +987,10 @@ mod tests {
 
     #[test]
     fn which_follows_path_order() {
-        let found = RealOs.which("sh");
-        assert!(!found.is_empty());
+        // Windows 的 PATH 里一定有 cmd.exe；unix 上找一个到处都有的 shell。
+        let name = if cfg!(windows) { "cmd" } else { "sh" };
+        let found = RealOs.which(name);
+        assert!(!found.is_empty(), "{name} 应该能在 PATH 里找到");
         assert!(found[0].is_absolute());
     }
 
@@ -1042,6 +1052,7 @@ mod tests {
         assert!(RealOs.which("这个命令不存在-envpilot").is_empty());
     }
 
+    #[cfg(unix)]
     #[test]
     fn login_path_comes_first_and_duplicates_are_dropped() {
         let login = Some(vec![
@@ -1096,6 +1107,7 @@ mod tests {
         let _ = std::fs::remove_dir_all(&dir);
     }
 
+    #[cfg(unix)]
     #[test]
     fn login_output_keeps_whitelisted_env_and_the_last_path() {
         let output = "rc 的普通输出\n\
@@ -1124,6 +1136,7 @@ ENVPILOT_LOGIN_PATH=/usr/bin\n";
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn login_env_vars_are_applied_to_spawned_processes() {
         let env = LoginEnv {

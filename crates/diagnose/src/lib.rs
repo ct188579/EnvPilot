@@ -110,6 +110,8 @@ impl Playbooks {
                 file: path.display().to_string(),
                 source,
             })?;
+            // 与 manifest 一样：Windows 的 CRLF checkout 不该让 playbook 文本与内嵌版本不一致。
+            let text = text.replace("\r\n", "\n");
             sources.push((path.display().to_string(), stem, text));
         }
         Self::build(sources)

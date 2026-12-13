@@ -559,8 +559,9 @@ mod tests {
     fn prompt_lists_ids_and_versions_without_urls() {
         let registry = registry();
         let text = catalog(&registry);
-        assert!(text.contains("mysql"));
-        assert!(text.contains(&registry.manifest("mysql").unwrap().install.versions[0].version));
+        // 用三端都有清单的 git：Windows 上没有 mysql 的 manifest，用例不该依赖平台。
+        assert!(text.contains("git"));
+        assert!(text.contains(&registry.manifest("git").unwrap().install.versions[0].version));
         let system = INTERPRET_PROMPT.replace("{{catalog}}", &text);
         assert!(!system.contains("http"));
     }

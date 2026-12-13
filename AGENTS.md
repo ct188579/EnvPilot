@@ -52,7 +52,7 @@ AI 环境救援 agent：让没有环境配置经验的学生，几分钟内拿�
 
 - **macOS**：Apple Silicon 没有 NVIDIA CUDA，AI 环境走 MPS / MLX。Homebrew 前缀在 Intel 与 Apple Silicon 上不同（`/usr/local` vs `/opt/homebrew`），快照必须区分。分发为 `.dmg`，**不做 Apple 开发者证书签名与公证**：首次打开会被 Gatekeeper 拦下，应用需要给出清晰指引，让用户在「系统设置 → 隐私与安全性」里点「仍要打开」；不为此引入付费证书或绕过 Gatekeeper 的手段。
 - **Windows**：安装走 winget（`--silent`，包 id 写在 manifest 的 `formula` 里，由 winget 自己提权）；`which` 要按 PATHEXT 补 `.exe`。cmd 输出可能是 GBK，用户名与路径可能含中文；环境变量分 HKCU / HKLM，改完要广播才会在已打开的进程里生效。修 PATH 改的是 `HKCU\Environment` 的 `Path`：`reg add` 写、`reg query` 读回验证、回滚按原类型写回原值（原本没有就删掉），不碰 shell 配置文件。系统服务（`sc`）还没接，带服务端的数据库 / 中间件暂不支持 Windows。
-- **Linux**：只做 .deb / .rpm / AppImage。Flatpak 与 Snap 的沙箱装不了系统包，不作为分发形式。
+- **Linux**：只做 .deb / .rpm。AppImage 要把 WebKitGTK 整份复制进镜像，单文件 80 MB 以上，不再作为分发形式；Flatpak 与 Snap 的沙箱装不了系统包，也不做。
 
 ## 仓库约定
 

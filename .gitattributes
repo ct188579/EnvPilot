@@ -1,0 +1,11 @@
+# 仓库按 LF 存放：Windows 上 checkout 出 CRLF 会让「磁盘上的 manifest」与
+# 编译期内嵌的文本（rustc 会把源码里的 CRLF 归一成 LF）不一致，快照与测试都会抖。
+* text=auto eol=lf
+
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.ico binary
+*.icns binary
+*.dmg binary
+*.exe binary

@@ -420,6 +420,9 @@ fn read_toml_files(dir: &Path) -> Result<Vec<(String, String, String)>, Knowledg
             file: file.clone(),
             source,
         })?;
+        // Windows 的 checkout（core.autocrlf）会把换行变成 CRLF，而编译期内嵌的文本
+        // 已被 rustc 归一成 LF：两边比的是同一份 manifest，换行不该造成差异。
+        let text = text.replace("\r\n", "\n");
         files.push((file, stem, text));
     }
     Ok(files)
@@ -453,6 +456,24 @@ mod tests {
         let from_disk = Registry::load_from_dir(&repo_manifests()).unwrap();
         let embedded = Registry::embedded().unwrap();
         assert_eq!(from_disk, embedded, "内嵌的 manifest 与磁盘不一致，改了 manifests/ 记得重新编译");
+    }
+
+    #[test]
+    fn a_crlf_checkout_reads_exactly_like_lf() {
+        // Windows 的 checkout 可能是 CRLF：内嵌文本已被 rustc 归一成 LF，
+        // 磁盘这边也必须归一，否则同一份 manifest 会被当成两份不同的数据。
+        let dir = std::env::temp_dir().join(format!("envpilot-crlf-{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let lf = include_str!("../tests/data/demo.toml");
+        fs::write(dir.join("demo.toml"), lf.replace('\n', "\r\n")).unwrap();
+
+        let files = read_toml_files(&dir).unwrap();
+
+        assert_eq!(files.len(), 1);
+        assert!(!files[0].2.contains('\r'), "读进来的文本必须已经没有 CR");
+        assert_eq!(files[0].2, lf);
+        let _ = fs::remove_dir_all(&dir);
     }
 
     #[test]
