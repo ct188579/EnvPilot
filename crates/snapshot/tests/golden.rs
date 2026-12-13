@@ -10,7 +10,7 @@ use std::{
     path::{Path, PathBuf},
 };
 
-use envpilot_knowledge::Registry;
+use envpilot_knowledge::{Platform, Registry};
 use envpilot_os::CommandOutput;
 use envpilot_snapshot::parse::parse_version;
 use serde::Deserialize;
@@ -52,9 +52,14 @@ fn cases(dir: &Path) -> Vec<(String, Expected)> {
     found
 }
 
+/// fixture 是 macOS 上抓的真实输出：清单也固定用 macOS 的，与 CI 跑在哪个系统无关。
+fn registry() -> Registry {
+    Registry::embedded_for(Platform::Macos, None).expect("内嵌 manifest 必须能加载")
+}
+
 #[test]
 fn every_fixture_directory_belongs_to_a_manifest_and_has_cases() {
-    let registry = Registry::embedded().expect("内嵌 manifest 必须能加载");
+    let registry = registry();
     let known: Vec<&str> = registry
         .manifests()
         .map(|manifest| manifest.id.as_str())
@@ -79,7 +84,7 @@ fn every_fixture_directory_belongs_to_a_manifest_and_has_cases() {
 
 #[test]
 fn parsers_match_real_command_output() {
-    let registry = Registry::embedded().expect("内嵌 manifest 必须能加载");
+    let registry = registry();
     for manifest in registry.manifests() {
         let dir = fixtures_root().join(&manifest.id);
         if !dir.is_dir() {

@@ -167,11 +167,12 @@ impl Playbooks {
         Ok(Self { entries })
     }
 
-    /// playbook 只能引用 `manifests/` 里已有的软件。
+    /// playbook 只能引用 `manifests/` 里已有的软件：按全平台的 id 判断，
+    /// 因为 playbook 是跨平台文件（MySQL 的条目在 Windows 上没有清单也照样合法）。
     pub fn validate(&self, registry: &Registry) -> Result<(), DiagnoseError> {
         for playbook in self.entries.values() {
             if let Some(tool) = &playbook.tool {
-                if registry.manifest(tool).is_none() {
+                if !registry.known_ids().any(|id| id == tool) {
                     return Err(DiagnoseError::Invalid {
                         file: format!("playbooks/{}.toml", playbook.id),
                         message: format!("tool `{tool}` 不在 manifests 里"),

@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use envpilot_knowledge::Registry;
+use envpilot_knowledge::{Platform, Registry};
 use envpilot_os::{fake::FakeOs, Command, CommandOutput};
 use envpilot_snapshot::{scan, Health, Snapshot, ToolSnapshot};
 
@@ -44,8 +44,10 @@ fn machine() -> FakeOs {
     os
 }
 
+/// 这台机器是 macOS 形状的（Homebrew 前缀、/Library/Frameworks）：
+/// 清单也固定用 macOS 的，不然在 Linux CI 上会加载 apt 清单而全线失败。
 fn registry() -> Registry {
-    Registry::embedded().expect("内嵌 manifest 必须能加载")
+    Registry::embedded_for(Platform::Macos, None).expect("内嵌 manifest 必须能加载")
 }
 
 fn tool<'a>(snapshot: &'a Snapshot, id: &str) -> &'a ToolSnapshot {

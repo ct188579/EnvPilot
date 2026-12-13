@@ -1352,8 +1352,9 @@ mod tests {
         }
     }
 
+    /// 这些用例全是 Homebrew 形状的：清单固定成 macOS 的，CI 跑在 Linux / Windows 上也不会加载成 apt / winget。
     fn registry() -> Registry {
-        Registry::embedded().expect("内嵌 manifest 必须能加载")
+        Registry::embedded_for(Platform::Macos, None).expect("内嵌 manifest 必须能加载")
     }
 
     fn playbooks() -> Playbooks {

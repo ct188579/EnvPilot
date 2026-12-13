@@ -19,10 +19,15 @@ pub fn parse_version(manifest: &Manifest, output: &CommandOutput) -> Option<Stri
 
 #[cfg(test)]
 mod tests {
-    use envpilot_knowledge::Registry;
+    use envpilot_knowledge::{Platform, Registry};
     use envpilot_os::CommandOutput;
 
     use super::*;
+
+    /// 解析规则以 macOS 清单为准，与 CI 跑在哪个系统无关。
+    fn registry() -> Registry {
+        Registry::embedded_for(Platform::Macos, None).expect("内嵌 manifest 必须能加载")
+    }
 
     fn output(stdout: &str, stderr: &str) -> CommandOutput {
         CommandOutput {
@@ -34,7 +39,7 @@ mod tests {
 
     #[test]
     fn reads_the_stream_the_manifest_declares() {
-        let registry = Registry::embedded().unwrap();
+        let registry = registry();
         let java = registry.manifest("java").unwrap();
 
         assert_eq!(
@@ -46,7 +51,7 @@ mod tests {
 
     #[test]
     fn returns_none_when_the_output_does_not_match() {
-        let registry = Registry::embedded().unwrap();
+        let registry = registry();
         let git = registry.manifest("git").unwrap();
 
         assert_eq!(parse_version(git, &output("git version unknown\n", "")), None);

@@ -1,6 +1,6 @@
 //! 目录拼装：manifest 的静态信息 + 快照里的安装状态。
 
-use envpilot_knowledge::Registry;
+use envpilot_knowledge::{Platform, Registry};
 use envpilot_os::{fake::FakeOs, Command, CommandOutput};
 use envpilot_snapshot::{catalog, scan, Health};
 
@@ -24,9 +24,14 @@ fn machine() -> FakeOs {
     os
 }
 
+/// 目录测试用的是 macOS 形状的机器，清单也固定成 macOS 的，与 CI 跑在哪个系统无关。
+fn registry() -> Registry {
+    Registry::embedded_for(Platform::Macos, None).expect("内嵌 manifest 必须能加载")
+}
+
 #[test]
 fn catalog_joins_manifest_versions_with_scanned_state() {
-    let registry = Registry::embedded().expect("内嵌 manifest 必须能加载");
+    let registry = registry();
     let snapshot = scan(&machine(), &registry);
     let catalog = catalog(&registry, &snapshot);
 
@@ -78,7 +83,7 @@ fn the_version_in_effect_is_the_formula_behind_the_resolved_binary() {
             Command::new("/opt/homebrew/bin/mysqld", ["--version"]),
             output("/opt/homebrew/bin/mysqld  Ver 9.7.4.1 for macos15 on arm64\n"),
         );
-    let registry = Registry::embedded().expect("内嵌 manifest 必须能加载");
+    let registry = registry();
     let catalog = catalog(&registry, &scan(&os, &registry));
 
     let mysql = catalog
@@ -101,7 +106,7 @@ fn the_version_in_effect_is_the_formula_behind_the_resolved_binary() {
 
 #[test]
 fn catalog_carries_stacks_and_ai_tools_from_the_repo() {
-    let registry = Registry::embedded().expect("内嵌 manifest 必须能加载");
+    let registry = registry();
     let snapshot = scan(&machine(), &registry);
     let catalog = catalog(&registry, &snapshot);
 
@@ -128,7 +133,7 @@ fn catalog_carries_stacks_and_ai_tools_from_the_repo() {
 
 #[test]
 fn catalog_payload_uses_the_camel_case_contract_frontend_reads() {
-    let registry = Registry::embedded().expect("内嵌 manifest 必须能加载");
+    let registry = registry();
     let catalog = catalog(&registry, &scan(&machine(), &registry));
     let payload = serde_json::to_value(&catalog).expect("目录必须能序列化");
 
