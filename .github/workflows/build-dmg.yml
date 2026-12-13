@@ -10,7 +10,7 @@ jobs:
   # 引擎在三个系统上跑同一套测试：manifest 解析、快照、planner、回滚都是假 OS 回放，
   # 换平台能暴露「只在 macOS 上跑过」的假设。
   test:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
@@ -27,7 +27,7 @@ jobs:
       - run: cargo clippy --workspace --all-targets --locked -- -D warnings
 
   macos:
-    runs-on: macos-14
+    runs-on: macos-latest
     steps:
       - uses: actions/checkout@v4
 
