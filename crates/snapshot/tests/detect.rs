@@ -1,4 +1,9 @@
+#![cfg(unix)]
 //! 扫描逻辑在假 OS 适配器上的回放：PATH 顺序、阴影、不在 PATH、探测失败。
+//!
+//! 这些用例装的是 unix 形状的机器（`/usr/bin`、`/opt/homebrew`）：假适配器按宿主
+//! 的分隔符拼路径，Windows 上会把 `/usr/bin/git` 拼成 `/usr/bin\git`，与注册的命令
+//! 对不上。Windows 的扫描逻辑由 Windows 专属用例覆盖，这里整体只在 unix 上跑。
 
 use std::path::Path;
 

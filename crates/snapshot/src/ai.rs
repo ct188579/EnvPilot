@@ -447,6 +447,9 @@ mod tests {
         assert!(os.calls().is_empty(), "没装 Python 就不该跑任何命令");
     }
 
+    // 假适配器用宿主分隔符拼路径：这几条回放的是 unix 安装位置（含 Windows 兜底路径的
+    // 逻辑本身），只在 unix 上跑，Windows 上会因 `/usr/local/bin\ollama` 对不上注册的命令。
+    #[cfg(unix)]
     #[test]
     fn ollama_ready_lists_models_and_the_daemon() {
         let os = FakeOs::new();
@@ -520,6 +523,7 @@ mod tests {
         assert!(!ollama.on_path, "官方安装器不写 PATH");
     }
 
+    #[cfg(unix)]
     #[test]
     fn ollama_fallback_locations_differ_per_platform() {
         // macOS 只有 .app 那一个位置。
@@ -553,6 +557,7 @@ mod tests {
         );
     }
 
+    #[cfg(unix)]
     #[test]
     fn ollama_without_a_daemon_is_an_error() {
         let os = FakeOs::new();
@@ -596,6 +601,7 @@ mod tests {
         assert_eq!(ai.gpu.as_deref(), Some("Apple M1 Pro"));
     }
 
+    #[cfg(unix)]
     #[test]
     fn evidence_redacts_the_home_directory() {
         let os = FakeOs::new();

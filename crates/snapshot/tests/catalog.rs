@@ -29,6 +29,10 @@ fn registry() -> Registry {
     Registry::embedded_for(Platform::Macos, None).expect("内嵌 manifest 必须能加载")
 }
 
+// 这两条用例走的是 macOS 形状的假机器（`/opt/homebrew`、`/usr/bin`）：假适配器按宿主
+// 分隔符拼路径，Windows 上会与注册的命令对不上，所以只在 unix 上跑。
+// Windows / Linux 的目录归属由 `uninstall_is_offered_for_packages_the_platform_manager_installed` 覆盖。
+#[cfg(unix)]
 #[test]
 fn catalog_joins_manifest_versions_with_scanned_state() {
     let registry = registry();
@@ -59,6 +63,7 @@ fn catalog_joins_manifest_versions_with_scanned_state() {
     assert!(mysql.versions.contains(&"9.7.4.1".to_string()));
 }
 
+#[cfg(unix)]
 #[test]
 fn the_version_in_effect_is_the_formula_behind_the_resolved_binary() {
     let os = FakeOs::new();

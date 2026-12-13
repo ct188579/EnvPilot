@@ -1439,6 +1439,8 @@ mod tests {
         );
     }
 
+    // 假适配器按宿主分隔符拼 `/opt/homebrew/bin/...`：Windows 上对不上注册的命令。
+    #[cfg(unix)]
     #[test]
     fn an_install_links_the_formula_and_verifies_the_linked_binary() {
         let plan = plan(
