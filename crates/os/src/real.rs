@@ -295,20 +295,19 @@ impl Os for RealOs {
         }
     }
 
-    fn is_executable(&self, path: &Path) -> bool {        let Ok(meta) = std::fs::metadata(path) else {
+    fn is_executable(&self, path: &Path) -> bool {
+        let Ok(meta) = std::fs::metadata(path) else {
             return false;
         };
-        if !meta.is_file() {
-            return false;
-        }
         #[cfg(unix)]
         {
             use std::os::unix::fs::PermissionsExt;
-            meta.permissions().mode() & 0o111 != 0
+            meta.is_file() && meta.permissions().mode() & 0o111 != 0
         }
         #[cfg(not(unix))]
         {
-            true
+            // Windows 没有可执行位：是个文件就算能跑。
+            meta.is_file()
         }
     }
 

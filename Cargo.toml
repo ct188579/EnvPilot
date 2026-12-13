@@ -15,7 +15,6 @@ envpilot-evidence = { path = "crates/evidence" }
 envpilot-executor = { path = "crates/executor" }
 envpilot-journal = { path = "crates/journal" }
 envpilot-knowledge = { path = "crates/knowledge" }
-envpilot-model = { path = "crates/model" }
 envpilot-os = { path = "crates/os" }
 envpilot-planner = { path = "crates/planner" }
 envpilot-policy = { path = "crates/policy" }
