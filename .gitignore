@@ -47,3 +47,6 @@ yarn-error.log*
 
 # 本地 agent / 工具留下的记忆与缓存
 .workbuddy/
+
+# 拷到 Linux 虚拟机里构建的临时源码目录，不属于仓库
+/linux/
