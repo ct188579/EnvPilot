@@ -6,6 +6,24 @@ An AI environment-rescue tool for students who have never configured a developme
 
 EnvPilot is a cross-platform desktop app (Tauri 2 + a Rust execution engine + a React frontend). It does not guess: **download URLs, versions and hashes come from human-reviewed manifests in the repo, commands are expanded by a deterministic planner, and the model only maps a sentence to a goal or helps attribute a failure.**
 
+## Screenshots
+
+| Overview | AI rescue |
+| --- | --- |
+| ![Overview: environment snapshot, health, open issues](images/home_en.png) | ![AI rescue: describe a need or a problem in one sentence](images/ai_en.png) |
+
+| Environment | Marketplace |
+| --- | --- |
+| ![Environment: real versions and resolved paths](images/env_en.png) | ![Marketplace: fill in a stack or install one tool](images/market_en.png) |
+
+| Tasks | Repair |
+| --- | --- |
+| ![Tasks: every run with its rollback list](images/task_en.png) | ![Repair: evidence, cause and a repair plan](images/fix_en.png) |
+
+| Settings | |
+| --- | --- |
+| ![Settings: language switch and model configuration](images/settings_en.png) | |
+
 ---
 
 ## The problem it solves
